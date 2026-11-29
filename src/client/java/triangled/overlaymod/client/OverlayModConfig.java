@@ -99,7 +99,7 @@ public class OverlayModConfig extends Config {
 
     // --------- BARRIER VISIBILITY ---------
 
-    @Keybind(title = "Toggle Key", description = "Press to show or hide barrier blocks", category = "Barrier Visibility", subcategory = "General")
+    @Keybind(title = "Toggle Barrier Visibility Key", description = "Press to show or hide barrier blocks", category = "Barrier Visibility", subcategory = "General")
     public static OneConfigKeybind barrierToggleKey = KeybindHelper.builder()
             .key(InputConstants.KEY_GRAVE)
             .action((Runnable) BarrierVisibility::toggle)
