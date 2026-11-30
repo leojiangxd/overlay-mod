@@ -1,40 +1,29 @@
 package triangled.overlaymod.client.utils;
 
-import static triangled.overlaymod.client.utils.AxisSign.NEGATIVE;
-import static triangled.overlaymod.client.utils.AxisSign.NONE;
-import static triangled.overlaymod.client.utils.AxisSign.POSITIVE;
-
+// dx/dz: which way facing this direction moves along X and Z (-1, 0 or 1).
 public enum CompassDirection {
-    NORTH(NONE, NEGATIVE),
-    NORTH_EAST(POSITIVE, NEGATIVE),
-    EAST(POSITIVE, NONE),
-    SOUTH_EAST(POSITIVE, POSITIVE),
-    SOUTH(NONE, POSITIVE),
-    SOUTH_WEST(NEGATIVE, POSITIVE),
-    WEST(NEGATIVE, NONE),
-    NORTH_WEST(NEGATIVE, NEGATIVE);
+    NORTH(0, -1),
+    NORTH_EAST(1, -1),
+    EAST(1, 0),
+    SOUTH_EAST(1, 1),
+    SOUTH(0, 1),
+    SOUTH_WEST(-1, 1),
+    WEST(-1, 0),
+    NORTH_WEST(-1, -1);
 
-    private static final CompassDirection[] VALUES = values();
+    private static final CompassDirection[] DIRECTIONS = values();
 
-    private final AxisSign xSign;
-    private final AxisSign zSign;
+    public final int dx;
+    public final int dz;
 
-    CompassDirection(AxisSign xSign, AxisSign zSign) {
-        this.xSign = xSign;
-        this.zSign = zSign;
+    CompassDirection(int dx, int dz) {
+        this.dx = dx;
+        this.dz = dz;
     }
 
     public static CompassDirection fromYaw(float yaw, boolean includeOrdinals) {
-        int sectors = includeOrdinals ? VALUES.length : VALUES.length / 2;
-        int sector = Math.floorMod(Math.round((yaw + 180.0F) / (360.0F / sectors)), sectors);
-        return VALUES[sector * (VALUES.length / sectors)];
-    }
-
-    public AxisSign xSign() {
-        return xSign;
-    }
-
-    public AxisSign zSign() {
-        return zSign;
+        int sectorCount = includeOrdinals ? DIRECTIONS.length : DIRECTIONS.length / 2;
+        int sectorIndex = Math.floorMod(Math.round((yaw + 180.0F) / (360.0F / sectorCount)), sectorCount);
+        return DIRECTIONS[sectorIndex * (DIRECTIONS.length / sectorCount)];
     }
 }

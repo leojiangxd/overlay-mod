@@ -1,19 +1,18 @@
 package triangled.overlaymod.client.hud;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
+import java.util.stream.Stream;
 import kotlin.Pair;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import org.polyfrost.compose.render.FilterQuality;
+import org.polyfrost.compose.render.PolyBitmap;
 import org.polyfrost.compose.render.PolyColor;
+import org.polyfrost.compose.render.RenderContext;
 import org.polyfrost.oneconfig.api.config.v1.annotations.Color;
 import org.polyfrost.oneconfig.api.config.v1.annotations.Dropdown;
 import org.polyfrost.oneconfig.api.config.v1.annotations.Number;
@@ -22,27 +21,27 @@ import org.polyfrost.oneconfig.api.config.v1.annotations.Switch;
 import org.polyfrost.oneconfig.api.config.v1.annotations.Text;
 import org.polyfrost.oneconfig.api.hud.v1.Hud;
 import org.polyfrost.oneconfig.api.hud.v1.HudManager;
-import triangled.overlaymod.client.utils.BossBarUtil;
+import triangled.overlaymod.client.OverlayModConfig;
 import triangled.overlaymod.client.utils.Bounds;
-import triangled.overlaymod.client.utils.Colors;
 import triangled.overlaymod.client.utils.DurationFormatUtil;
-import triangled.overlaymod.client.utils.FormatCodes;
+import triangled.overlaymod.client.utils.Subscript;
+import triangled.overlaymod.client.utils.HudTextStyle;
+import triangled.overlaymod.client.utils.SpriteCache;
 import triangled.overlaymod.client.utils.TextAlignment;
-import triangled.overlaymod.client.utils.TextRenderUtil;
-import triangled.overlaymod.client.utils.TextShadow;
 
 public class StatusEffectsHud extends OverlayHud {
-    private static final int ICON_SIZE = 24;
-    private static final int ICON_INSET = 3;
-    private static final int SPRITE_SIZE = 18;
+    private static final int SLOT_SIZE = 24;
+    private static final int ICON_PADDING = 3;
+    private static final int ICON_SIZE = 18;
     private static final int TICKS_PER_SECOND = 20;
+    private static final float LINE_HEIGHT = 9;
     private static final float AMPLIFIER_BASELINE = 8;
     private static final float DURATION_BASELINE = 23;
-    private static final Identifier EFFECT_BACKGROUND = Identifier.withDefaultNamespace("hud/effect_background");
-    private static final Identifier EFFECT_BACKGROUND_AMBIENT = Identifier
-            .withDefaultNamespace("hud/effect_background_ambient");
+    private static final String EFFECT_BACKGROUND = "hud/effect_background";
+    private static final String EFFECT_BACKGROUND_AMBIENT = "hud/effect_background_ambient";
 
-    // ---------------------------------------------------------------- Visibility
+    // --------------- CONFIGS ---------------
+    // VISIBILITY
 
     @Switch(title = "Hide Vanilla Effects", description = "Hide the vanilla effect icons in the top-right corner while this HUD is shown", subcategory = "Visibility")
     public boolean hideVanilla = true;
@@ -51,10 +50,10 @@ public class StatusEffectsHud extends OverlayHud {
     public boolean belowBossBars = true;
 
     @Number(title = "Boss Bar Y Offset", description = "Extra space below the boss bars when the HUD is moved down", min = -64, max = 64, subcategory = "Visibility")
-    public float bossBarYOffset = 0.0F;
+    public float bossBarYOffset = 1.5F;
 
-    @Switch(title = "Render Background", description = "Draw the vanilla effect frame behind each icon", subcategory = "Visibility")
-    public boolean renderBackground = false;
+    @Switch(title = "Render Effect Background", description = "Draw the effect background behind each icon", subcategory = "Visibility")
+    public boolean renderBackground = true;
 
     @Switch(title = "Separate Negative Effects", description = "Put harmful effects on their own row below beneficial ones", subcategory = "Visibility")
     public boolean separateNegative = true;
@@ -68,7 +67,7 @@ public class StatusEffectsHud extends OverlayHud {
     @Switch(title = "Show Duration", description = "Show the time remaining under each icon", subcategory = "Visibility")
     public boolean renderDuration = true;
 
-    // ---------------------------------------------------------------- Text
+    // TEXT
 
     @Text(title = "Seconds Format", description = "Under a minute", subcategory = "Text")
     public String secondsFormat = "0:ss";
@@ -85,151 +84,115 @@ public class StatusEffectsHud extends OverlayHud {
     @Text(title = "Days Format", description = "A day or longer", subcategory = "Text")
     public String dayFormat = "d\\d";
 
-    @Text(title = "Amplifier Prefix", description = "Text before the level. & starts a formatting code, \\& is a literal &", subcategory = "Text")
-    public String amplifierText = "&f";
+    @Text(title = "Amplifier Prefix", description = "Text before the level", subcategory = "Text")
+    public String amplifierText = "";
 
     @Text(title = "Ambient Amplifier Prefix", description = "Text before the level of a beacon/conduit effect", subcategory = "Text")
-    public String ambientAmplifierText = "&e";
+    public String ambientAmplifierText = "";
 
     @Text(title = "Duration Prefix", description = "Text before the duration", subcategory = "Text")
-    public String durationText = "&f";
+    public String durationText = "";
 
     @Text(title = "Ambient Duration Prefix", description = "Text before the duration of a beacon/conduit effect", subcategory = "Text")
-    public String ambientDurationText = "&e";
+    public String ambientDurationText = "";
 
     @Text(title = "Expiring Prefix", description = "Text before the duration once the effect is about to run out", subcategory = "Text")
-    public String expirationText = "&c";
+    public String expirationText = "";
 
     @Slider(title = "Expiring Threshold", description = "Seconds left at which an effect counts as expiring and starts blinking", min = 0, max = 59, step = 1, subcategory = "Text")
     public int expirationDuration = 10;
 
-    // ---------------------------------------------------------------- Style
-
-    @Dropdown(title = "Amplifier Shadow", description = "How the level text is shadowed or outlined", subcategory = "Style")
-    public TextShadow amplifierTextShadow = TextShadow.FOUR_DIRECTION;
-
-    @Dropdown(title = "Duration Shadow", description = "How the duration text is shadowed or outlined", subcategory = "Style")
-    public TextShadow durationTextShadow = TextShadow.SHADOW;
-
-    @Color(title = "Amplifier Color", subcategory = "Style")
-    public PolyColor amplifierColor = Colors.white();
+    // STYLE
 
     @Color(title = "Ambient Amplifier Color", subcategory = "Style")
-    public PolyColor ambientAmplifierColor = Colors.white();
-
-    @Color(title = "Duration Color", subcategory = "Style")
-    public PolyColor durationColor = Colors.white();
+    public PolyColor ambientAmplifierColor = new PolyColor(0xFFFFFF55, false, 1.0F);
 
     @Color(title = "Ambient Duration Color", subcategory = "Style")
-    public PolyColor ambientDurationColor = Colors.white();
+    public PolyColor ambientDurationColor = new PolyColor(0xFFFFFF55, false, 1.0F);
 
     @Color(title = "Expiring Color", subcategory = "Style")
-    public PolyColor expirationColor = Colors.white();
+    public PolyColor expirationColor = new PolyColor(0xFFFF5555, false, 1.0F);
 
-    // ---------------------------------------------------------------- Layout
+    // LAYOUT
 
     @Dropdown(title = "Row Alignment", description = "How a shorter row lines up against the longer one", subcategory = "Layout")
     public TextAlignment rowAlignment = TextAlignment.MIDDLE;
 
     @Slider(title = "Effect Gap", description = "Space between icons", min = -8, max = 16, step = 1, subcategory = "Layout")
-    public int effectGap = 1;
+    public int effectGap = 2;
 
     @Number(title = "Row Gap", description = "Space between the beneficial and harmful rows", min = -24, max = 64, subcategory = "Layout")
-    public float rowGap = 8.0F;
+    public float rowGap = 6.5F;
 
     @Number(title = "Amplifier Scale", min = 0.1F, max = 4, subcategory = "Layout")
-    public float amplifierScale = 1.0F;
+    public float amplifierScale = 0.5F;
 
     @Number(title = "Amplifier X Offset", min = -32, max = 32, subcategory = "Layout")
-    public float amplifierXOffset = 0.0F;
+    public float amplifierXOffset = 0.5F;
 
     @Number(title = "Amplifier Y Offset", description = "Positive moves up", min = -32, max = 32, subcategory = "Layout")
-    public float amplifierYOffset = 0.0F;
+    public float amplifierYOffset = 0.5F;
 
     @Number(title = "Duration Scale", min = 0.1F, max = 4, subcategory = "Layout")
     public float durationScale = 1.0F;
 
     @Number(title = "Duration X Offset", min = -32, max = 32, subcategory = "Layout")
-    public float durationXOffset = 0.0F;
+    public float durationXOffset = 0.5F;
 
     @Number(title = "Duration Y Offset", description = "Positive moves up", min = -32, max = 32, subcategory = "Layout")
-    public float durationYOffset = 0.0F;
-
-    private record Rows(List<MobEffectInstance> top, List<MobEffectInstance> bottom) {
-        boolean isEmpty() {
-            return top.isEmpty() && bottom.isEmpty();
-        }
-    }
+    public float durationYOffset = 3.5F;
+    // ---------------------------------------
 
     private record Slot(MobEffectInstance effect, float x, float y) {
     }
 
-    private record LabelStyle(float scale, float xOffset, float yOffset, TextShadow shadow) {
-        float x(Font font, String text) {
-            return (ICON_SIZE - scale * font.width(text)) / 2f + scale * (0.5f + xOffset);
-        }
-
-        float y(Font font, float baseline, float nudge) {
-            return baseline + (font.lineHeight - scale * font.lineHeight) / 2f + scale * (nudge - yOffset);
+    private record LabelStyle(HudTextStyle textStyle, float scale, float xOffset, float yOffset) {
+        Label at(Slot slot, String labelText, float lineTop, float extraYOffset, PolyColor color) {
+            float x = (SLOT_SIZE - textStyle.width(labelText, scale)) / 2f + scale * (0.5f + xOffset);
+            float y = lineTop + (LINE_HEIGHT - textStyle.height(scale)) / 2f + scale * (extraYOffset - yOffset);
+            return new Label(labelText, slot.x() + x, slot.y() + y, this, color);
         }
     }
 
-    private record Label(String text, float x, float y, LabelStyle style, int color) {
-        Bounds bounds(Font font) {
-            return TextRenderUtil.textBounds(font, font.width(text), x, y, style.scale(), style.shadow());
+    private record Label(String text, float x, float y, LabelStyle style, PolyColor color) {
+        Bounds bounds() {
+            return style.textStyle().bounds(text, x, y, style.scale());
         }
 
-        void draw(GuiGraphicsExtractor graphics, Font font) {
-            graphics.pose().pushMatrix();
-            graphics.pose().translate(x, y);
-            graphics.pose().scale(style.scale(), style.scale());
-            TextRenderUtil.drawText(graphics, font, text, 0, 0, color, style.shadow());
-            graphics.pose().popMatrix();
+        void draw(RenderContext renderContext) {
+            style.textStyle().draw(renderContext, text, x, y, color, style.scale());
         }
     }
 
-    private enum DurationTier {
-        DAYS(86400), HOURS(3600), LONG_MINUTES(600), MINUTES(60), SECONDS(0);
-
-        private final long minSeconds;
-
-        DurationTier(long minSeconds) {
-            this.minSeconds = minSeconds;
-        }
-
-        static DurationTier of(long seconds) {
-            for (DurationTier tier : values()) {
-                if (seconds >= tier.minSeconds) {
-                    return tier;
-                }
-            }
-            return SECONDS;
-        }
+    private record Frame(List<Slot> slots, List<Label> labels, Bounds bounds) {
+        static final Frame EMPTY = new Frame(List.of(), List.of(), Bounds.ofSize(0, 0, SLOT_SIZE, SLOT_SIZE));
     }
+
+    private transient Frame displayedFrame = Frame.EMPTY;
 
     public StatusEffectsHud() {
         super("overlaymod_status_effects.yml", "Status Effects", Hud.Category.Companion.getPLAYER());
     }
 
     public static boolean replacesVanilla() {
-        return activeHuds(StatusEffectsHud.class).stream().anyMatch(hud -> hud.hideVanilla && !hud.getHidden());
+        return OverlayModConfig.enabled && HudManager.INSTANCE.getActiveInstances().stream()
+                .anyMatch(hud -> hud instanceof StatusEffectsHud effects && effects.hideVanilla && !effects.getHidden());
     }
 
-    private Rows rows() {
+    private List<List<MobEffectInstance>> rows() {
         List<MobEffectInstance> effects = activeEffects();
         if (effects.isEmpty() && isEditing()) {
             effects = previewEffects();
         }
         if (!separateNegative) {
-            return new Rows(effects, List.of());
+            return List.of(effects);
         }
-
         List<MobEffectInstance> beneficial = new ArrayList<>();
         List<MobEffectInstance> harmful = new ArrayList<>();
         for (MobEffectInstance effect : effects) {
             (effect.getEffect().value().isBeneficial() ? beneficial : harmful).add(effect);
         }
-        return beneficial.isEmpty() ? new Rows(harmful, List.of()) : new Rows(beneficial, harmful);
+        return beneficial.isEmpty() ? List.of(harmful) : List.of(beneficial, harmful);
     }
 
     private static List<MobEffectInstance> activeEffects() {
@@ -237,220 +200,178 @@ public class StatusEffectsHud extends OverlayHud {
         if (player == null) {
             return List.of();
         }
-        List<MobEffectInstance> effects = new ArrayList<>();
-        for (MobEffectInstance effect : player.getActiveEffects()) {
-            if (effect.showIcon()) {
-                effects.add(effect);
-            }
-        }
-        Collections.sort(effects);
-        return effects;
+        return player.getActiveEffects().stream().filter(MobEffectInstance::showIcon).sorted().toList();
     }
 
     private static List<MobEffectInstance> previewEffects() {
-        List<MobEffectInstance> effects = new ArrayList<>(List.of(
+        return Stream.of(
                 new MobEffectInstance(MobEffects.SPEED, TICKS_PER_SECOND * 185, 1),
                 new MobEffectInstance(MobEffects.STRENGTH, TICKS_PER_SECOND * 45),
                 new MobEffectInstance(MobEffects.REGENERATION, TICKS_PER_SECOND * 8, 0, true, true),
-                new MobEffectInstance(MobEffects.POISON, TICKS_PER_SECOND * 12, 2)));
-        Collections.sort(effects);
-        return effects;
-    }
-
-    private int stride() {
-        return ICON_SIZE + effectGap;
+                new MobEffectInstance(MobEffects.POISON, TICKS_PER_SECOND * 12, 2)).sorted().toList();
     }
 
     private float rowWidth(int count) {
-        return count <= 0 ? 0 : (count - 1) * stride() + ICON_SIZE;
+        return count == 0 ? 0 : (count - 1) * (SLOT_SIZE + effectGap) + SLOT_SIZE;
     }
 
-    private List<Slot> slots(Rows rows) {
-        float width = Math.max(ICON_SIZE, Math.max(rowWidth(rows.top().size()), rowWidth(rows.bottom().size())));
+    private List<Slot> slots(List<List<MobEffectInstance>> rows) {
+        float rowAreaWidth = SLOT_SIZE;
+        for (List<MobEffectInstance> row : rows) {
+            rowAreaWidth = Math.max(rowAreaWidth, rowWidth(row.size()));
+        }
         List<Slot> slots = new ArrayList<>();
-        addRow(slots, rows.top(), width, 0);
-        addRow(slots, rows.bottom(), width, ICON_SIZE + rowGap);
+        for (int i = 0; i < rows.size(); i++) {
+            addRow(slots, rows.get(i), rowAreaWidth, i * (SLOT_SIZE + rowGap));
+        }
         return slots;
     }
 
-    private void addRow(List<Slot> slots, List<MobEffectInstance> effects, float width, float y) {
-        float x = rowAlignment.align(width - rowWidth(effects.size()));
+    private void addRow(List<Slot> slots, List<MobEffectInstance> effects, float areaWidth, float y) {
+        float startX = rowAlignment.align(areaWidth - rowWidth(effects.size()));
         for (int i = 0; i < effects.size(); i++) {
-            slots.add(new Slot(effects.get(i), x + i * stride(), y));
+            slots.add(new Slot(effects.get(i), startX + i * (SLOT_SIZE + effectGap), y));
         }
     }
 
-    private Bounds bounds(List<Slot> slots) {
-        Font font = font();
-        int inset = renderBackground ? 0 : ICON_INSET;
-        List<Bounds> boxes = new ArrayList<>();
+    private List<Label> labels(List<Slot> slots) {
+        LabelStyle amplifierStyle = new LabelStyle(text(), amplifierScale, amplifierXOffset, amplifierYOffset);
+        LabelStyle durationStyle = new LabelStyle(text(), durationScale, durationXOffset, durationYOffset);
+        float amplifierYShift = subscriptAmplifier ? -1.5f : 0f;
+        List<Label> labels = new ArrayList<>();
         for (Slot slot : slots) {
-            boxes.add(Bounds.ofSize(slot.x() + inset, slot.y() + inset, ICON_SIZE - 2 * inset, ICON_SIZE - 2 * inset));
-            for (Label label : labels(slot, font)) {
-                boxes.add(label.bounds(font));
+            MobEffectInstance effect = slot.effect();
+            if (renderAmplifier && effect.getAmplifier() > 0) {
+                labels.add(amplifierStyle.at(slot, amplifierLabel(effect), AMPLIFIER_BASELINE, amplifierYShift,
+                        effect.isAmbient() ? ambientAmplifierColor : text().textColor()));
             }
-        }
-        return Bounds.enclosing(boxes).orElse(Bounds.ofSize(0, 0, ICON_SIZE, ICON_SIZE));
-    }
-
-    @Override
-    public float getWidth() {
-        return bounds(slots(rows())).width();
-    }
-
-    @Override
-    public float getHeight() {
-        return bounds(slots(rows())).height();
-    }
-
-    @Override
-    public boolean shouldShow() {
-        applyGrowthAnchor();
-        return !rows().isEmpty();
-    }
-
-    @Override
-    public Pair<Float, Float> defaultPosition() {
-        return new Pair<>((HudManager.guiScreenWidth - getScaledWidth()) / 2f, 4.0F);
-    }
-
-    @Override
-    public void render(GuiGraphicsExtractor graphics) {
-        applyGrowthAnchor();
-        Rows rows = rows();
-        if (rows.isEmpty()) {
-            return;
-        }
-
-        Font font = font();
-        List<Slot> slots = slots(rows);
-        Bounds bounds = bounds(slots);
-        float bossBarOffset = belowBossBars && !isEditing() ? BossBarUtil.pushDown(this, bossBarYOffset) : 0f;
-
-        graphics.pose().pushMatrix();
-        graphics.pose().translate(-bounds.left(), -bounds.top() + bossBarOffset);
-
-        if (renderBackground) {
-            slots.forEach(slot -> drawBackground(graphics, slot));
-        }
-        slots.forEach(slot -> drawIcon(graphics, slot));
-        for (Slot slot : slots) {
-            labels(slot, font).forEach(label -> label.draw(graphics, font));
-        }
-
-        graphics.pose().popMatrix();
-    }
-
-    private static void drawBackground(GuiGraphicsExtractor graphics, Slot slot) {
-        graphics.pose().pushMatrix();
-        graphics.pose().translate(slot.x(), slot.y());
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED,
-                slot.effect().isAmbient() ? EFFECT_BACKGROUND_AMBIENT : EFFECT_BACKGROUND, 0, 0, ICON_SIZE, ICON_SIZE);
-        graphics.pose().popMatrix();
-    }
-
-    private void drawIcon(GuiGraphicsExtractor graphics, Slot slot) {
-        Identifier sprite = net.minecraft.client.gui.Hud.getMobEffectSprite(slot.effect().getEffect());
-        graphics.pose().pushMatrix();
-        graphics.pose().translate(slot.x() + ICON_INSET, slot.y() + ICON_INSET);
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, 0, 0, SPRITE_SIZE, SPRITE_SIZE,
-                ARGB.white(iconAlpha(slot.effect())));
-        graphics.pose().popMatrix();
-    }
-
-    private float iconAlpha(MobEffectInstance effect) {
-        if (!effect.endsWithin((expirationDuration + 1) * TICKS_PER_SECOND)) {
-            return 1.0F;
-        }
-        int duration = effect.getDuration();
-        int n = 10 - duration / TICKS_PER_SECOND;
-        return Mth.clamp(duration / 10.0F / 5.0F * 0.5F, 0.0F, 0.5F)
-                + Mth.cos(duration * (float) Math.PI / 5.0F) * Mth.clamp(n / 10.0F * 0.25F, 0.0F, 0.25F);
-    }
-
-    private LabelStyle amplifierStyle() {
-        return new LabelStyle(amplifierScale, amplifierXOffset, amplifierYOffset, amplifierTextShadow);
-    }
-
-    private LabelStyle durationStyle() {
-        return new LabelStyle(durationScale, durationXOffset, durationYOffset, durationTextShadow);
-    }
-
-    private List<Label> labels(Slot slot, Font font) {
-        MobEffectInstance effect = slot.effect();
-        List<Label> labels = new ArrayList<>(2);
-        if (renderAmplifier && effect.getAmplifier() > 0) {
-            String text = amplifierString(effect);
-            LabelStyle style = amplifierStyle();
-            float nudge = subscriptAmplifier ? -1.5f : 0f;
-            labels.add(
-                    new Label(text, slot.x() + style.x(font, text), slot.y() + style.y(font, AMPLIFIER_BASELINE, nudge),
-                            style, amplifierColorFor(effect)));
-        }
-        if (renderDuration) {
-            String text = durationLabel(effect);
-            LabelStyle style = durationStyle();
-            labels.add(new Label(text, slot.x() + style.x(font, text), slot.y() + style.y(font, DURATION_BASELINE, 1f),
-                    style, durationColorFor(effect)));
+            if (renderDuration) {
+                labels.add(durationStyle.at(slot, durationLabel(effect), DURATION_BASELINE, 1f, durationColor(effect)));
+            }
         }
         return labels;
     }
 
-    private int amplifierColorFor(MobEffectInstance effect) {
-        return Colors.argb(effect.isAmbient() ? ambientAmplifierColor : amplifierColor);
-    }
-
-    private int durationColorFor(MobEffectInstance effect) {
-        if (isExpiringSoon(effect)) {
-            return Colors.argb(expirationColor);
+    private Bounds bounds(List<Slot> slots, List<Label> labels) {
+        int padding = renderBackground ? 0 : ICON_PADDING;
+        List<Bounds> areas = new ArrayList<>();
+        for (Slot slot : slots) {
+            areas.add(Bounds.ofSize(slot.x() + padding, slot.y() + padding, SLOT_SIZE - 2 * padding,
+                    SLOT_SIZE - 2 * padding));
         }
-        return Colors.argb(effect.isAmbient() ? ambientDurationColor : durationColor);
+        for (Label label : labels) {
+            areas.add(label.bounds());
+        }
+        return areas.stream().reduce(Bounds::union).orElse(Frame.EMPTY.bounds());
     }
 
-    private String amplifierString(MobEffectInstance effect) {
-        String digits = String.valueOf(effect.getAmplifier() + 1);
-        return FormatCodes.replaceAnd(effect.isAmbient() ? ambientAmplifierText : amplifierText)
-                + (subscriptAmplifier ? FormatCodes.toSubscript(digits) : digits);
+    @Override
+    protected void refresh() {
+        List<Slot> slots = slots(rows());
+        if (slots.isEmpty()) {
+            displayedFrame = Frame.EMPTY;
+        } else {
+            List<Label> labels = labels(slots);
+            displayedFrame = new Frame(slots, labels, bounds(slots, labels));
+        }
+        setSize(displayedFrame.bounds().width(), displayedFrame.bounds().height());
+        setPush(0f, belowBossBars && !isEditing() ? BossBars.pushBelow(this, bossBarYOffset) : 0f);
     }
 
-    private String durationLabel(MobEffectInstance effect) {
-        return FormatCodes.replaceAnd(durationText + durationString(effect));
+    @Override
+    protected boolean hasContent() {
+        return !displayedFrame.slots().isEmpty();
     }
 
-    private static long secondsLeft(MobEffectInstance effect) {
-        return effect.getDuration() / TICKS_PER_SECOND;
+    @Override
+    public Pair<Float, Float> defaultPosition() {
+        return new Pair<>((HudManager.guiScreenWidth - getScaledWidth()) / 2f, 2.0F);
+    }
+
+    @Override
+    protected void paint(RenderContext renderContext, float x, float y) {
+        Frame frame = displayedFrame;
+        float offsetX = x - frame.bounds().left();
+        float offsetY = y - frame.bounds().top();
+        renderContext.translate(offsetX, offsetY);
+        if (renderBackground) {
+            frame.slots().forEach(slot -> drawBackground(renderContext, slot));
+        }
+        frame.slots().forEach(slot -> drawIcon(renderContext, slot));
+        frame.labels().forEach(label -> label.draw(renderContext));
+        renderContext.translate(-offsetX, -offsetY);
+    }
+
+    private static void drawBackground(RenderContext renderContext, Slot slot) {
+        PolyBitmap sprite = SpriteCache
+                .guiSprite(slot.effect().isAmbient() ? EFFECT_BACKGROUND_AMBIENT : EFFECT_BACKGROUND);
+        if (sprite != null) {
+            renderContext.image(sprite, slot.x(), slot.y(), SLOT_SIZE, SLOT_SIZE, FilterQuality.None);
+        }
+    }
+
+    private void drawIcon(RenderContext renderContext, Slot slot) {
+        PolyBitmap sprite = SpriteCache
+                .sprite(net.minecraft.client.gui.Hud.getMobEffectSprite(slot.effect().getEffect()));
+        if (sprite != null) {
+            PolyColor tint = new PolyColor(ARGB.white(iconAlpha(slot.effect())), false, 1f);
+            renderContext.image(sprite, slot.x() + ICON_PADDING, slot.y() + ICON_PADDING, ICON_SIZE, ICON_SIZE, 0, 0, 1,
+                    1, tint,
+                    FilterQuality.None);
+        }
+    }
+
+    // Returns the icon's opacity, using vanilla's blinking when expiring.
+    private float iconAlpha(MobEffectInstance effect) {
+        if (!effect.endsWithin((expirationDuration + 1) * TICKS_PER_SECOND)) {
+            return 1.0F;
+        }
+        int ticksLeft = effect.getDuration();
+        int blinkWeight = 10 - ticksLeft / TICKS_PER_SECOND;
+        return Mth.clamp(ticksLeft / 10.0F / 5.0F * 0.5F, 0.0F, 0.5F)
+                + Mth.cos(ticksLeft * (float) Math.PI / 5.0F) * Mth.clamp(blinkWeight / 10.0F * 0.25F, 0.0F, 0.25F);
     }
 
     private boolean isExpiringSoon(MobEffectInstance effect) {
-        return !effect.isInfiniteDuration() && secondsLeft(effect) < expirationDuration + 1;
+        return !effect.isInfiniteDuration() && effect.getDuration() / TICKS_PER_SECOND <= expirationDuration;
     }
 
-    private String durationString(MobEffectInstance effect) {
-        String ambientPrefix = effect.isAmbient() ? ambientDurationText : "";
+    private PolyColor durationColor(MobEffectInstance effect) {
+        if (isExpiringSoon(effect)) {
+            return expirationColor;
+        }
+        return effect.isAmbient() ? ambientDurationColor : text().textColor();
+    }
+
+    private String amplifierLabel(MobEffectInstance effect) {
+        String level = String.valueOf(effect.getAmplifier() + 1);
+        return (effect.isAmbient() ? ambientAmplifierText : amplifierText)
+                + (subscriptAmplifier ? Subscript.of(level) : level);
+    }
+
+    private String durationLabel(MobEffectInstance effect) {
+        String prefix = durationText + (effect.isAmbient() ? ambientDurationText : "");
         if (effect.isInfiniteDuration()) {
-            return ambientPrefix + "∞";
+            return prefix + "∞";
         }
-
-        long seconds = secondsLeft(effect);
+        long seconds = effect.getDuration() / TICKS_PER_SECOND;
         if (seconds >= 86400L * 99) {
-            return "";
+            return durationText;
         }
-
-        DurationTier tier = DurationTier.of(seconds);
-        String text = DurationFormatUtil.format(seconds, pattern(tier));
-        if (tier == DurationTier.SECONDS && isExpiringSoon(effect)) {
-            text = expirationText + text;
-        }
-        return ambientPrefix + text;
+        String expiringPrefix = seconds < 60 && isExpiringSoon(effect) ? expirationText : "";
+        return prefix + expiringPrefix + DurationFormatUtil.format(seconds, pattern(seconds));
     }
 
-    private String pattern(DurationTier tier) {
-        return switch (tier) {
-            case DAYS -> dayFormat;
-            case HOURS -> hourFormat;
-            case LONG_MINUTES -> minutesFormatLong;
-            case MINUTES -> minutesFormat;
-            case SECONDS -> secondsFormat;
-        };
+    private String pattern(long seconds) {
+        if (seconds >= 86400) {
+            return dayFormat;
+        }
+        if (seconds >= 3600) {
+            return hourFormat;
+        }
+        if (seconds >= 600) {
+            return minutesFormatLong;
+        }
+        return seconds >= 60 ? minutesFormat : secondsFormat;
     }
 }

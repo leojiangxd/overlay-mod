@@ -1,15 +1,14 @@
 package triangled.overlaymod.client.utils;
 
-import java.util.Collection;
-import java.util.Optional;
+import org.polyfrost.oneconfig.api.hud.v1.Hud;
 
 public record Bounds(float left, float top, float right, float bottom) {
     public static Bounds ofSize(float x, float y, float width, float height) {
         return new Bounds(x, y, x + width, y + height);
     }
 
-    public static Optional<Bounds> enclosing(Collection<Bounds> boxes) {
-        return boxes.stream().reduce(Bounds::union);
+    public static Bounds of(Hud hud) {
+        return ofSize(hud.getFrameX(), hud.getFrameY(), hud.getScaledWidth(), hud.getScaledHeight());
     }
 
     public float width() {

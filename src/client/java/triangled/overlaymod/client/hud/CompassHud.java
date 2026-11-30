@@ -8,6 +8,7 @@ import org.polyfrost.oneconfig.api.hud.v1.Hud;
 import triangled.overlaymod.client.utils.CompassDirection;
 
 public class CompassHud extends MinecraftTextHud {
+    // --------------- CONFIGS ---------------
     @Switch(title = "Ordinal Directions", description = "Show NE/SE/SW/NW instead of N/E/S/W")
     public boolean ordinalDirections = true;
 
@@ -34,6 +35,7 @@ public class CompassHud extends MinecraftTextHud {
 
     @Text(title = "Northwest", description = "Text shown when facing northwest")
     public String dirNorthWest = "ɴᴡ";
+    // ---------------------------------------
 
     public CompassHud() {
         super("overlaymod_compass.yml", "Compass", Hud.Category.Companion.getINFO());
@@ -54,16 +56,8 @@ public class CompassHud extends MinecraftTextHud {
     }
 
     private String directionText(CompassDirection direction) {
-        return switch (direction) {
-            case NORTH -> dirNorth;
-            case NORTH_EAST -> dirNorthEast;
-            case EAST -> dirEast;
-            case SOUTH_EAST -> dirSouthEast;
-            case SOUTH -> dirSouth;
-            case SOUTH_WEST -> dirSouthWest;
-            case WEST -> dirWest;
-            case NORTH_WEST -> dirNorthWest;
-        };
+        return new String[] { dirNorth, dirNorthEast, dirEast, dirSouthEast, dirSouth, dirSouthWest, dirWest,
+                dirNorthWest }[direction.ordinal()];
     }
 
     @Override
