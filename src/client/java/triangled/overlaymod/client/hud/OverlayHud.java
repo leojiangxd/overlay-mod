@@ -10,6 +10,7 @@ import org.polyfrost.compose.render.RenderContext;
 import org.polyfrost.oneconfig.api.hud.v1.Hud;
 import org.polyfrost.oneconfig.api.hud.v1.HudAnchor;
 import org.polyfrost.oneconfig.api.hud.v1.HudManager;
+import triangled.overlaymod.client.OverlayModConfig;
 import triangled.overlaymod.client.utils.Compose;
 import triangled.overlaymod.client.utils.HudTextStyle;
 
@@ -74,6 +75,16 @@ public abstract class OverlayHud extends Hud {
         textStyle = new HudTextStyle(this);
         refresh();
         return true;
+    }
+
+    // Whether the HUD has anything to draw right now.
+    protected boolean hasContent() {
+        return true;
+    }
+
+    @Override
+    public final boolean shouldShow() {
+        return OverlayModConfig.enabled && hasContent();
     }
 
     @Override

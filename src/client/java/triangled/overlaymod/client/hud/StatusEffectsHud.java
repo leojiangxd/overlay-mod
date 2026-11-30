@@ -21,6 +21,7 @@ import org.polyfrost.oneconfig.api.config.v1.annotations.Switch;
 import org.polyfrost.oneconfig.api.config.v1.annotations.Text;
 import org.polyfrost.oneconfig.api.hud.v1.Hud;
 import org.polyfrost.oneconfig.api.hud.v1.HudManager;
+import triangled.overlaymod.client.OverlayModConfig;
 import triangled.overlaymod.client.utils.Bounds;
 import triangled.overlaymod.client.utils.DurationFormatUtil;
 import triangled.overlaymod.client.utils.Subscript;
@@ -174,7 +175,7 @@ public class StatusEffectsHud extends OverlayHud {
     }
 
     public static boolean replacesVanilla() {
-        return HudManager.INSTANCE.getActiveInstances().stream()
+        return OverlayModConfig.enabled && HudManager.INSTANCE.getActiveInstances().stream()
                 .anyMatch(hud -> hud instanceof StatusEffectsHud effects && effects.hideVanilla && !effects.getHidden());
     }
 
@@ -278,7 +279,7 @@ public class StatusEffectsHud extends OverlayHud {
     }
 
     @Override
-    public boolean shouldShow() {
+    protected boolean hasContent() {
         return !displayedFrame.slots().isEmpty();
     }
 

@@ -132,7 +132,7 @@ public class ArmorHud extends OverlayHud {
     }
 
     @Override
-    public boolean shouldShow() {
+    protected boolean hasContent() {
         LocalPlayer player = player();
         return player != null && !player.isSpectator() && !displayedArmor.getValue().isEmpty();
     }

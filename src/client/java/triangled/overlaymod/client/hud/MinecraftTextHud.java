@@ -24,7 +24,7 @@ public abstract class MinecraftTextHud extends OverlayHud {
     }
 
     @Override
-    public boolean shouldShow() {
+    protected boolean hasContent() {
         return !displayedText.isEmpty();
     }
 

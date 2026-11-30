@@ -151,8 +151,8 @@ public class CoordinatesHud extends MinecraftTextHud {
     }
 
     @Override
-    public boolean shouldShow() {
-        return vertical ? !verticalLayout.rows().isEmpty() : super.shouldShow();
+    protected boolean hasContent() {
+        return vertical ? !verticalLayout.rows().isEmpty() : super.hasContent();
     }
 
     @Override
