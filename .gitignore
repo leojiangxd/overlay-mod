@@ -42,3 +42,7 @@ replay_*.log
 # oneconfig
 
 oneconfig/
+
+# logs
+
+logs/
