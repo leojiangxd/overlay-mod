@@ -85,7 +85,7 @@ public class OverlayModConfig extends Config {
     @Switch(title = "Toggle Mode", description = "Press the peek key to toggle peeking instead of holding it", category = "Chat Peek", subcategory = "General")
     public static boolean chatPeekToggle = false;
 
-    @Keybind(title = "Peek Key", description = "Hold (or press, in toggle mode) to peek at chat", category = "Chat Peek", subcategory = "General")
+    @Keybind(title = "Peek Chat", description = "Hold (or press, in toggle mode) to peek at chat", category = "Chat Peek", subcategory = "General")
     public static OneConfigKeybind chatPeekKey = KeybindHelper.builder()
             .key(InputConstants.KEY_Z)
             .action((Consumer<Boolean>) ChatPeek::setKeyHeld)
@@ -99,7 +99,7 @@ public class OverlayModConfig extends Config {
 
     // --------- BARRIER VISIBILITY ---------
 
-    @Keybind(title = "Toggle Barrier Visibility Key", description = "Press to show or hide barrier blocks", category = "Barrier Visibility", subcategory = "General")
+    @Keybind(title = "Toggle Barrier Visibility", description = "Press to show or hide barrier blocks", category = "Barrier Visibility", subcategory = "General")
     public static OneConfigKeybind barrierToggleKey = KeybindHelper.builder()
             .key(InputConstants.KEY_GRAVE)
             .action((Runnable) BarrierVisibility::toggle)
