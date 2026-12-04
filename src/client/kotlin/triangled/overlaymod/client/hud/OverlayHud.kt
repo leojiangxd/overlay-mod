@@ -5,6 +5,8 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
+import net.minecraft.client.gui.screens.LevelLoadingScreen
+import net.minecraft.client.gui.screens.ProgressScreen
 import net.minecraft.client.player.LocalPlayer
 import org.polyfrost.compose.composables.NodeBox
 import org.polyfrost.compose.composables.NodeCanvas
@@ -71,7 +73,10 @@ abstract class OverlayHud(id: String, title: String, category: Category) : Hud(i
     // Whether the HUD has anything to draw right now.
     protected open fun hasContent() = true
 
-    final override fun shouldShow() = OverlayModConfig.enabled && hasContent()
+    final override fun shouldShow(): Boolean {
+        val screen = Minecraft.getInstance().gui.screen()
+        return OverlayModConfig.enabled && screen !is LevelLoadingScreen && screen !is ProgressScreen && hasContent()
+    }
 
     override val alwaysRedraw get() = true
 
