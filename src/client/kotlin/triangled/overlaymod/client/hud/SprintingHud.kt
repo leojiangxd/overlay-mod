@@ -4,7 +4,7 @@ import net.minecraft.client.Minecraft
 import org.polyfrost.oneconfig.api.config.v1.annotations.Text
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 
-class SprintingHud : MinecraftTextHud("overlaymod_sprinting.yml", "Sprinting", Category.PLAYER) {
+class SprintingHud : OverlayTextHud("overlaymod_sprinting.yml", "Sprinting", Category.PLAYER) {
     // --------------- CONFIGS ---------------
     @Text(title = "Sprinting Text", description = "Text shown while sprint is toggled on")
     var sprintingText = "ꜱᴘʀɪɴᴛɪɴɢ"
@@ -14,9 +14,9 @@ class SprintingHud : MinecraftTextHud("overlaymod_sprinting.yml", "Sprinting", C
     private var sprintToggled = false
 
     // Shows the sprint text while sprint is toggled on; keeps its state in menus.
-    override fun getText(): String {
-        if (player == null) return ""
+    override fun liveText(): String {
         val minecraft = Minecraft.getInstance()
+        if (minecraft.player == null) return ""
         if (minecraft.gui.screen() == null) {
             sprintToggled = minecraft.options.keySprint.isDown
         }

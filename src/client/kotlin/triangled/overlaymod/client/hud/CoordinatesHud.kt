@@ -1,15 +1,28 @@
 package triangled.overlaymod.client.hud
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
 import java.util.Locale
 import kotlin.math.roundToLong
-import org.polyfrost.compose.render.RenderContext
+import net.minecraft.client.Minecraft
+import org.polyfrost.compose.composables.NodeBox
+import org.polyfrost.compose.composables.NodeCanvas
+import org.polyfrost.compose.composables.PolyModifier
+import org.polyfrost.compose.composables.align
+import org.polyfrost.compose.composables.padding
+import org.polyfrost.compose.composables.size
+import org.polyfrost.compose.layout.PolyInsets
 import org.polyfrost.oneconfig.api.config.v1.annotations.Number
 import org.polyfrost.oneconfig.api.config.v1.annotations.Slider
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
 import org.polyfrost.oneconfig.api.config.v1.annotations.Text
+import org.polyfrost.oneconfig.api.hud.v1.Hud
+import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import triangled.overlaymod.client.utils.CompassDirection
+import triangled.overlaymod.client.utils.HudTextStyle
 
-class CoordinatesHud : MinecraftTextHud("overlaymod_coordinates.yml", "Coordinates", Category.INFO) {
+class CoordinatesHud : OverlayTextHud("overlaymod_coordinates.yml", "Coordinates", Category.INFO) {
     // --------------- CONFIGS ---------------
     @Slider(title = "Precision", description = "Decimal places shown for each coordinate", min = 0f, max = 10f, step = 1f, subcategory = "Coordinates")
     var precision = 0
@@ -65,12 +78,15 @@ class CoordinatesHud : MinecraftTextHud("overlaymod_coordinates.yml", "Coordinat
 
     private data class Row(val coordinate: String, val sign: String)
 
-    private class VerticalLayout(val rows: List<Row>, val coordinateWidth: Float, val signWidth: Float)
+    private data class VerticalLayout(val rows: List<Row>, val signColumnRight: Float, val rowStride: Float, val width: Float, val height: Float)
 
+    // Set only in the vertical layout, which TextHud can't draw (right-aligned sign column).
     @Transient
-    private var verticalLayout = EMPTY_LAYOUT
+    private var verticalLayout: MutableState<VerticalLayout?> = mutableStateOf(null)
+    @Transient
+    private var text = HudTextStyle(this)
 
-    override fun getText() = joined(currentRows())
+    override fun liveText() = joined(currentRows())
 
     override fun previewText() = joined(rows(0.0, 64.0, 0.0, null))
 
@@ -95,51 +111,54 @@ class CoordinatesHud : MinecraftTextHud("overlaymod_coordinates.yml", "Coordinat
     )
 
     private fun currentRows(): List<Row> {
-        val player = player ?: return if (isEditing) rows(0.0, 64.0, 0.0, null) else emptyList()
+        val player = Minecraft.getInstance().player
+            ?: return if (HudManager.isPreviewing(this)) rows(0.0, 64.0, 0.0, null) else emptyList()
         val facing = if (axisSigns) CompassDirection.fromYaw(player.getYRot(1f), true) else null
         return rows(player.x, player.y, player.z, facing)
     }
 
-    private val rowStride get() = text.height() + rowGap
-
-    override fun refresh() {
+    override fun update(): Boolean {
         if (!vertical) {
-            verticalLayout = EMPTY_LAYOUT
-            super.refresh()
-            return
+            verticalLayout.value = null
+            return super.update()
         }
+        text = HudTextStyle(this)
         val rows = currentRows()
         val coordinateWidth = rows.maxOfOrNull { text.width(it.coordinate) } ?: 0f
         val signWidth = rows.filter { it.sign.isNotEmpty() }.maxOfOrNull { text.width(it.sign) } ?: 0f
-        verticalLayout = VerticalLayout(rows, coordinateWidth, signWidth)
-        val width = coordinateWidth + if (signWidth > 0) BASE_SIGN_GAP + signGap + signWidth else 0f
+        val signColumnRight = coordinateWidth + BASE_SIGN_GAP + signGap + signWidth
+        val rowStride = text.height() + rowGap
+        val width = if (signWidth > 0) signColumnRight else coordinateWidth
         val height = if (rows.isEmpty()) 0f else (rows.size - 1) * rowStride + text.height()
-        setSize(width, height)
+        verticalLayout.value = VerticalLayout(rows, signColumnRight, rowStride, maxOf(1f, width), maxOf(1f, height))
+        return true
     }
 
-    override fun hasContent() = if (vertical) verticalLayout.rows.isNotEmpty() else super.hasContent()
+    override fun hasContent() = verticalLayout.value?.rows?.isNotEmpty() ?: super.hasContent()
 
-    override fun paint(renderContext: RenderContext, x: Float, y: Float) {
-        if (!vertical) {
-            super.paint(renderContext, x, y)
-            return
-        }
-        val layout = verticalLayout
-        val signColumnRight = x + layout.coordinateWidth + BASE_SIGN_GAP + signGap + layout.signWidth
-        layout.rows.forEachIndexed { i, row ->
-            val rowY = y + i * rowStride
-            text.draw(renderContext, row.coordinate, x, rowY)
-            if (row.sign.isNotEmpty()) {
-                text.draw(renderContext, row.sign, signColumnRight - text.width(row.sign), rowY)
+    @Composable
+    override fun Content() {
+        val layout = verticalLayout.value ?: return super.Content()
+        val padding = PolyInsets(padLeft, padTop, padRight, padBottom)
+        val isStatic = staticWidth && staticW > 0f && staticH > 0f
+        NodeBox(if (isStatic) hudBackground().size(staticW, staticH).padding(padding) else hudBackground().padding(padding)) {
+            val area = PolyModifier.size(layout.width, layout.height)
+            NodeCanvas(if (isStatic) area.align(alignment) else area, true) { x, y, _, _ ->
+                layout.rows.forEachIndexed { i, row ->
+                    val rowY = y + i * layout.rowStride
+                    text.draw(this, row.coordinate, x, rowY)
+                    if (row.sign.isNotEmpty()) text.draw(this, row.sign, x + layout.signColumnRight - text.width(row.sign), rowY)
+                }
             }
         }
     }
+
+    override fun clone(): Hud = (super.clone() as CoordinatesHud).also { it.verticalLayout = mutableStateOf(null) }
 
     override fun defaultPosition() = Pair(2f, 2f)
 
     private companion object {
         // Sign Gap 0 means -1, so the sign starts 1 pixel into the coordinate.
         const val BASE_SIGN_GAP = -1f
-        val EMPTY_LAYOUT = VerticalLayout(emptyList(), 0f, 0f)
     }
 }

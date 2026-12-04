@@ -20,6 +20,7 @@ object OverlayModClient : ClientModInitializer {
 		HudManager.register(SprintingHud())
 		HudManager.register(StatusEffectsHud())
 		HudManager.register(ArmorHud())
+		StatusEffectsHud.init()
 		ChatPeek.init()
 		BarrierVisibility.init()
 	}

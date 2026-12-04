@@ -8,12 +8,16 @@ import net.minecraft.world.entity.HumanoidArm
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
+import org.polyfrost.compose.composables.NodeBox
 import org.polyfrost.compose.composables.NodeCanvas
 import org.polyfrost.compose.composables.PolyModifier
 import org.polyfrost.compose.composables.absoluteAt
 import org.polyfrost.compose.composables.size
+import org.polyfrost.compose.layout.PolySize
+import org.polyfrost.compose.minecraft.mc.McSprites
 import org.polyfrost.compose.minecraft.mc.NodeMcItemIcon
 import org.polyfrost.compose.render.FilterQuality
+import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.compose.render.RenderContext
 import org.polyfrost.oneconfig.api.config.v1.annotations.Number
@@ -21,7 +25,6 @@ import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import triangled.overlaymod.client.feature.DurabilityOverlay
 import triangled.overlaymod.client.utils.Bounds
-import triangled.overlaymod.client.utils.SpriteCache
 
 class ArmorHud : OverlayHud("overlaymod_armor.yml", "Armor", Category.PLAYER) {
     // --------------- CONFIGS ---------------
@@ -49,7 +52,7 @@ class ArmorHud : OverlayHud("overlaymod_armor.yml", "Armor", Category.PLAYER) {
 
     private fun equipment(): List<ItemStack> {
         var armor = wornArmor()
-        if (armor.all { it.isEmpty } && isEditing) {
+        if (armor.all { it.isEmpty } && isPreviewing) {
             armor = PREVIEW_ARMOR.map { ItemStack(it) }
         }
         return if (reverseArmorOrder) armor.reversed() else armor
@@ -68,7 +71,7 @@ class ArmorHud : OverlayHud("overlaymod_armor.yml", "Armor", Category.PLAYER) {
         }
         val hudLength = maxOf(1, currentArmor.size) * SLOT_SIZE + 2f
         setSize(if (vertical) HOTBAR_HEIGHT else hudLength, if (vertical) hudLength else HOTBAR_HEIGHT)
-        setPush(if (avoidOffhand && !isEditing) offhandPush() else 0f, 0f)
+        setPush(if (avoidOffhand && !isPreviewing) offhandPush() else 0f, 0f)
     }
 
     private fun offhandPush(): Float {
@@ -98,21 +101,18 @@ class ArmorHud : OverlayHud("overlaymod_armor.yml", "Armor", Category.PLAYER) {
     private fun slotY(index: Int) = if (vertical) SLOT_PADDING + index * SLOT_SIZE else SLOT_PADDING
 
     @Composable
-    override fun content(layout: Layout) {
+    override fun content(area: PolyModifier) {
         val armor = displayedArmor.value
-        if (renderBackground) {
-            NodeCanvas(layout.fullArea, true) { x, y, _, _ ->
-                drawBackground(this, x + layout.originX, y + layout.originY, armor.size)
+        NodeBox(area) {
+            val fill = PolyModifier.size(PolySize.Fill, PolySize.Fill).absoluteAt(0f, 0f)
+            if (renderBackground) {
+                NodeCanvas(fill, true) { x, y, _, _ -> drawBackground(this, x, y, armor.size) }
             }
-        }
-        armor.forEachIndexed { i, stack ->
-            // false/null: plain icon with no extra text overlay
-            NodeMcItemIcon(stack, ITEM_SIZE,
-                PolyModifier.size(ITEM_SIZE, ITEM_SIZE).absoluteAt(layout.originX + slotX(i), layout.originY + slotY(i)),
-                false, null)
-        }
-        NodeCanvas(layout.fullArea, true) { x, y, _, _ ->
-            drawDecorations(this, x + layout.originX, y + layout.originY, armor)
+            armor.forEachIndexed { i, stack ->
+                // false/null: plain icon; our own canvas below draws the durability and count
+                NodeMcItemIcon(stack, ITEM_SIZE, PolyModifier.size(ITEM_SIZE, ITEM_SIZE).absoluteAt(slotX(i).toFloat(), slotY(i).toFloat()), false, null)
+            }
+            NodeCanvas(fill, true) { x, y, _, _ -> drawDecorations(this, x, y, armor) }
         }
     }
 
@@ -133,8 +133,8 @@ class ArmorHud : OverlayHud("overlaymod_armor.yml", "Armor", Category.PLAYER) {
     // Draws the hotbar texture behind the slots by joining its left and right ends,
     // rotated when the HUD is vertical.
     private fun drawBackground(renderContext: RenderContext, x: Float, y: Float, slotCount: Int) {
-        val sprite = (if (vertical) SpriteCache.guiSpriteRotated(HOTBAR_SPRITE) else SpriteCache.guiSprite(HOTBAR_SPRITE))
-            ?: return
+        val hotbar = McSprites.guiSprite(HOTBAR_SPRITE) ?: return
+        val sprite = if (vertical) rotatedHotbar(hotbar) else hotbar
         val halfLength = (slotCount * SLOT_SIZE / 2 + 1).toFloat()
         val textureFraction = halfLength / HOTBAR_WIDTH
         if (vertical) {
@@ -144,6 +144,33 @@ class ArmorHud : OverlayHud("overlaymod_armor.yml", "Armor", Category.PLAYER) {
             renderContext.image(sprite, x, y, halfLength, HOTBAR_HEIGHT, 0f, 0f, textureFraction, 1f, NO_TINT, FilterQuality.None)
             renderContext.image(sprite, x + halfLength, y, halfLength, HOTBAR_HEIGHT, 1 - textureFraction, 0f, 1f, 1f, NO_TINT, FilterQuality.None)
         }
+    }
+
+    // McSprites hands out a new bitmap after a resource reload, which also refreshes this copy.
+    @Transient
+    private var rotatedSource: PolyBitmap? = null
+    @Transient
+    private var rotated: PolyBitmap? = null
+
+    private fun rotatedHotbar(source: PolyBitmap): PolyBitmap {
+        if (source !== rotatedSource) {
+            rotated = rotateClockwise(source)
+            rotatedSource = source
+        }
+        return rotated!!
+    }
+
+    private fun rotateClockwise(source: PolyBitmap): PolyBitmap {
+        val width = source.width
+        val height = source.height
+        val sourcePixels = source.pixels
+        val rotatedPixels = ByteArray(sourcePixels.size)
+        for (y in 0 until height) {
+            for (x in 0 until width) {
+                sourcePixels.copyInto(rotatedPixels, (x * height + (height - 1 - y)) * 4, (y * width + x) * 4, (y * width + x) * 4 + 4)
+            }
+        }
+        return PolyBitmap(height, width, rotatedPixels)
     }
 
     private companion object {

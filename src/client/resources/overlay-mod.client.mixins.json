@@ -7,7 +7,6 @@
 		"ChatPeekHudMixin",
 		"ChatPeekMouseHandlerMixin",
 		"DurabilityTextMixin",
-		"HideVanillaEffectsMixin",
 		"BarrierParticlesMixin",
 		"BossHealthOverlayAccessor",
 		"HudAccessor",

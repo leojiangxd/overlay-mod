@@ -3,10 +3,11 @@ package triangled.overlaymod.client.hud
 import java.time.DateTimeException
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
+import net.minecraft.client.Minecraft
 import org.polyfrost.oneconfig.api.config.v1.annotations.Text
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 
-class ClockHud : MinecraftTextHud("overlaymod_clock.yml", "Clock", Category.INFO) {
+class ClockHud : OverlayTextHud("overlaymod_clock.yml", "Clock", Category.INFO) {
     // --------------- CONFIGS ---------------
     @Text(title = "Format", description = "Date/time pattern, for example h:mm a. Wrap literal text in single quotes")
     var format = "h:mm"
@@ -17,7 +18,8 @@ class ClockHud : MinecraftTextHud("overlaymod_clock.yml", "Clock", Category.INFO
     @Transient
     private var cachedFormatter: DateTimeFormatter? = null
 
-    override fun getText(): String {
+    override fun liveText(): String {
+        if (Minecraft.getInstance().player == null) return ""
         val formatter = formatter() ?: return ""
         return try {
             ZonedDateTime.now().format(formatter)

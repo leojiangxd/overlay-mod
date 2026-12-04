@@ -23,6 +23,29 @@ loom {
 	}
 }
 
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "overlay-mod-gametest"
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true
+	}
+}
+
+// A failed gametest exits with a test report instead of opening Fabric's error window, which has to be closed by hand
+loom.runs.matching { it.name == "clientGameTest" }.configureEach { systemProperties.put("fabric.noGui", "true") }
+
+// Loom wires these into every run task; only clear the gametest folder for a gametest run,
+// so runClient works while a gametest window is still open
+val runningClientGameTest = gradle.startParameter.taskNames.any { it.contains("ClientGameTest") }
+for (name in listOf("deleteGameTestRunDir", "acceptGameTestEula")) {
+	tasks.named(name) {
+		val enabled = runningClientGameTest // a local copy keeps the build script out of the configuration cache
+		onlyIf { enabled }
+	}
+}
+
 dependencies {
 	val minecraftVersion = providers.gradleProperty("minecraft_version").get()
 	minecraft("com.mojang:minecraft:$minecraftVersion")
@@ -32,7 +55,7 @@ dependencies {
 	implementation("net.fabricmc:fabric-language-kotlin:${providers.gradleProperty("fabric_kotlin_version").get()}")
 
 	val oneConfigModLoader = "fabric"
-	val oneConfigVersion = "1.9.3"
+	val oneConfigVersion = "1.10.4"
 	implementation("org.polyfrost.oneconfig:$minecraftVersion-$oneConfigModLoader:$oneConfigVersion") {
 		exclude(group = "maven.modrinth", module = "hypixel-mod-api")
 	}

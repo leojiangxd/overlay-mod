@@ -1,10 +1,12 @@
 package triangled.overlaymod.client.hud
 
 import kotlin.math.PI
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.minecraft.util.ARGB
 import net.minecraft.util.Mth
 import net.minecraft.world.effect.MobEffectInstance
 import net.minecraft.world.effect.MobEffects
+import org.polyfrost.compose.minecraft.mc.McSprites
 import org.polyfrost.compose.render.FilterQuality
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.compose.render.RenderContext
@@ -15,11 +17,13 @@ import org.polyfrost.oneconfig.api.config.v1.annotations.Slider
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
 import org.polyfrost.oneconfig.api.config.v1.annotations.Text
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
+import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.oneconfig.api.ui.v1.platform.VanillaHud
+import org.polyfrost.oneconfig.api.ui.v1.platform.VanillaHudElement
 import triangled.overlaymod.client.OverlayModConfig
 import triangled.overlaymod.client.utils.Bounds
 import triangled.overlaymod.client.utils.DurationFormatUtil
 import triangled.overlaymod.client.utils.HudTextStyle
-import triangled.overlaymod.client.utils.SpriteCache
 import triangled.overlaymod.client.utils.Subscript
 import triangled.overlaymod.client.utils.TextAlignment
 
@@ -149,7 +153,7 @@ class StatusEffectsHud : OverlayHud("overlaymod_status_effects.yml", "Status Eff
     private var displayedFrame = EMPTY_FRAME
 
     private fun rows(): List<List<MobEffectInstance>> {
-        val effects = activeEffects().ifEmpty { if (isEditing) PREVIEW_EFFECTS else emptyList() }
+        val effects = activeEffects().ifEmpty { if (isPreviewing) PREVIEW_EFFECTS else emptyList() }
         if (!separateNegative) return listOf(effects)
         val (beneficial, harmful) = effects.partition { it.effect.value().isBeneficial }
         return if (beneficial.isEmpty()) listOf(harmful) else listOf(beneficial, harmful)
@@ -198,7 +202,7 @@ class StatusEffectsHud : OverlayHud("overlaymod_status_effects.yml", "Status Eff
         val slots = slots(rows())
         displayedFrame = if (slots.isEmpty()) EMPTY_FRAME else labels(slots).let { Frame(slots, it, bounds(slots, it)) }
         setSize(displayedFrame.bounds.width, displayedFrame.bounds.height)
-        setPush(0f, if (belowBossBars && !isEditing) BossBars.pushBelow(this, bossBarYOffset) else 0f)
+        setPush(0f, if (belowBossBars && !isPreviewing) BossBars.pushBelow(this, bossBarYOffset) else 0f)
     }
 
     override fun hasContent() = displayedFrame.slots.isNotEmpty()
@@ -219,12 +223,12 @@ class StatusEffectsHud : OverlayHud("overlaymod_status_effects.yml", "Status Eff
     }
 
     private fun drawBackground(renderContext: RenderContext, slot: Slot) {
-        val sprite = SpriteCache.guiSprite(if (slot.effect.isAmbient) EFFECT_BACKGROUND_AMBIENT else EFFECT_BACKGROUND) ?: return
+        val sprite = McSprites.guiSprite(if (slot.effect.isAmbient) EFFECT_BACKGROUND_AMBIENT else EFFECT_BACKGROUND) ?: return
         renderContext.image(sprite, slot.x, slot.y, SLOT_SIZE.toFloat(), SLOT_SIZE.toFloat(), FilterQuality.None)
     }
 
     private fun drawIcon(renderContext: RenderContext, slot: Slot) {
-        val sprite = SpriteCache.sprite(net.minecraft.client.gui.Hud.getMobEffectSprite(slot.effect.effect)) ?: return
+        val sprite = McSprites.atlasSprite(net.minecraft.client.gui.Hud.getMobEffectSprite(slot.effect.effect).toString()) ?: return
         val tint = PolyColor(ARGB.white(iconAlpha(slot.effect)), false, 1f)
         renderContext.image(sprite, slot.x + ICON_PADDING, slot.y + ICON_PADDING, ICON_SIZE.toFloat(), ICON_SIZE.toFloat(),
             0f, 0f, 1f, 1f, tint, FilterQuality.None)
@@ -288,8 +292,21 @@ class StatusEffectsHud : OverlayHud("overlaymod_status_effects.yml", "Status Eff
             MobEffectInstance(MobEffects.POISON, TICKS_PER_SECOND * 12, 2),
         ).sorted()
 
-        @JvmStatic
+        private var vanillaHidden: AutoCloseable? = null
+
         fun replacesVanilla() = OverlayModConfig.enabled &&
             HudManager.activeInstances.any { it is StatusEffectsHud && it.hideVanilla && !it.hidden }
+
+        // Hides the vanilla effect icons through OneConfig while this HUD replaces them.
+        @OptIn(ExperimentalOneConfigUiApi::class)
+        fun init() = ClientTickEvents.END_CLIENT_TICK.register {
+            val hide = replacesVanilla()
+            if (hide && vanillaHidden == null) {
+                vanillaHidden = VanillaHud.hide(VanillaHudElement.STATUS_EFFECTS, this)
+            } else if (!hide) {
+                vanillaHidden?.close()
+                vanillaHidden = null
+            }
+        }
     }
 }
