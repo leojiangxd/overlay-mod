@@ -32,20 +32,20 @@ abstract class OverlayHud(id: String, title: String, category: Category) : Hud(i
     private var pushX = mutableStateOf(0f)
     @Transient
     private var pushY = mutableStateOf(0f)
-    @Transient
-    private var textStyle: HudTextStyle? = null
 
     init {
         showBackground = false
         showShadow = true
     }
 
+    // Rebuilt every update() so it follows the HUD's text options.
+    @Transient
+    protected var text = HudTextStyle(this)
+        private set
+
     protected val isEditing get() = HudManager.isEditing
     protected val mcFont: Font get() = Minecraft.getInstance().font
     protected val player: LocalPlayer? get() = Minecraft.getInstance().player
-
-    protected val text: HudTextStyle
-        get() = textStyle ?: HudTextStyle(this).also { textStyle = it }
 
     protected abstract fun refresh()
 
@@ -63,7 +63,7 @@ abstract class OverlayHud(id: String, title: String, category: Category) : Hud(i
     }
 
     override fun update(): Boolean {
-        textStyle = HudTextStyle(this)
+        text = HudTextStyle(this)
         refresh()
         return true
     }
@@ -116,7 +116,6 @@ abstract class OverlayHud(id: String, title: String, category: Category) : Hud(i
         copy.contentSize = mutableStateOf(contentSize.value)
         copy.pushX = mutableStateOf(0f)
         copy.pushY = mutableStateOf(0f)
-        copy.textStyle = null
         return copy
     }
 

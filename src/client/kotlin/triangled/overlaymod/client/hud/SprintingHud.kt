@@ -6,7 +6,6 @@ import org.polyfrost.oneconfig.api.hud.v1.HudManager
 
 class SprintingHud : MinecraftTextHud("overlaymod_sprinting.yml", "Sprinting", Category.PLAYER) {
     // --------------- CONFIGS ---------------
-    @JvmField
     @Text(title = "Sprinting Text", description = "Text shown while sprint is toggled on")
     var sprintingText = "ꜱᴘʀɪɴᴛɪɴɢ"
     // ---------------------------------------

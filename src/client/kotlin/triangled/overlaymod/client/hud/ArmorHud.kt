@@ -25,27 +25,21 @@ import triangled.overlaymod.client.utils.SpriteCache
 
 class ArmorHud : OverlayHud("overlaymod_armor.yml", "Armor", Category.PLAYER) {
     // --------------- CONFIGS ---------------
-    @JvmField
     @Switch(title = "Show Empty Slots", description = "Keep a slot for armor pieces you aren't wearing")
     var showEmptyArmor = false
 
-    @JvmField
     @Switch(title = "Reverse Order", description = "List boots first instead")
     var reverseArmorOrder = false
 
-    @JvmField
     @Switch(title = "Vertical", description = "Stack the armor top to bottom instead of left to right")
     var vertical = false
 
-    @JvmField
     @Switch(title = "Render Armor Background", description = "Draw the background texture behind the armor")
     var renderBackground = true
 
-    @JvmField
     @Switch(title = "Move Away From Offhand", description = "Move the HUD sideways while the offhand slot would overlap it")
     var avoidOffhand = true
 
-    @JvmField
     @Number(title = "Offhand X Offset", description = "Extra space beside the offhand slot when the HUD is moved", min = -64f, max = 64f)
     var offhandXOffset = 7f
     // ---------------------------------------

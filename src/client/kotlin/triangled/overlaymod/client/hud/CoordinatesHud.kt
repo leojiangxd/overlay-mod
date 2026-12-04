@@ -1,5 +1,6 @@
 package triangled.overlaymod.client.hud
 
+import java.util.Locale
 import kotlin.math.roundToLong
 import org.polyfrost.compose.render.RenderContext
 import org.polyfrost.oneconfig.api.config.v1.annotations.Number
@@ -10,71 +11,54 @@ import triangled.overlaymod.client.utils.CompassDirection
 
 class CoordinatesHud : MinecraftTextHud("overlaymod_coordinates.yml", "Coordinates", Category.INFO) {
     // --------------- CONFIGS ---------------
-    @JvmField
     @Slider(title = "Precision", description = "Decimal places shown for each coordinate", min = 0f, max = 10f, step = 1f, subcategory = "Coordinates")
     var precision = 0
 
-    @JvmField
     @Text(title = "Separator", description = "Text placed between each coordinate (horizontal layout only)", subcategory = "Coordinates")
     var separator = ", "
 
-    @JvmField
     @Switch(title = "Vertical", description = "Stack X, Y and Z on their own lines with the axis signs in a right-aligned column", subcategory = "Layout")
     var vertical = false
 
-    @JvmField
     @Number(title = "Sign Gap", description = "Space between the longest coordinate and the axis signs in the vertical layout", min = -16f, max = 64f, subcategory = "Layout")
     var signGap = 0f
 
-    @JvmField
     @Number(title = "Row Gap", description = "Extra space between rows in the vertical layout", min = -8f, max = 32f, subcategory = "Layout")
     var rowGap = 0f
 
-    @JvmField
     @Text(title = "X Prefix", description = "Text shown before the X coordinate", subcategory = "X")
     var prefixX = ""
 
-    @JvmField
     @Text(title = "X Suffix", description = "Text shown after the X coordinate", subcategory = "X")
     var suffixX = ""
 
-    @JvmField
     @Text(title = "Y Prefix", description = "Text shown before the Y coordinate", subcategory = "Y")
     var prefixY = ""
 
-    @JvmField
     @Text(title = "Y Suffix", description = "Text shown after the Y coordinate", subcategory = "Y")
     var suffixY = ""
 
-    @JvmField
     @Text(title = "Z Prefix", description = "Text shown before the Z coordinate", subcategory = "Z")
     var prefixZ = ""
 
-    @JvmField
     @Text(title = "Z Suffix", description = "Text shown after the Z coordinate", subcategory = "Z")
     var suffixZ = ""
 
-    @JvmField
     @Switch(title = "Axis Signs", description = "Show the axis sign after X and Z to indicate which way you are facing", subcategory = "Axis Signs")
     var axisSigns = true
 
-    @JvmField
     @Text(title = "Sign Prefix", description = "Text shown before each axis sign", subcategory = "Axis Signs")
     var signPrefix = ""
 
-    @JvmField
     @Text(title = "Sign Suffix", description = "Text shown after each axis sign", subcategory = "Axis Signs")
     var signSuffix = ""
 
-    @JvmField
     @Text(title = "Positive Sign", description = "Text shown when the axis value is increasing", subcategory = "Axis Signs")
     var signPos = "⁽⁺⁾"
 
-    @JvmField
     @Text(title = "Negative Sign", description = "Text shown when the axis value is decreasing", subcategory = "Axis Signs")
     var signNeg = "⁽⁻⁾"
 
-    @JvmField
     @Text(title = "Neutral Sign", description = "Text shown when the axis is not changing. Leave empty to hide the sign", subcategory = "Axis Signs")
     var signNone = ""
     // ---------------------------------------
@@ -84,7 +68,7 @@ class CoordinatesHud : MinecraftTextHud("overlaymod_coordinates.yml", "Coordinat
     private class VerticalLayout(val rows: List<Row>, val coordinateWidth: Float, val signWidth: Float)
 
     @Transient
-    private var verticalLayout = VerticalLayout(emptyList(), 0f, 0f)
+    private var verticalLayout = EMPTY_LAYOUT
 
     override fun getText() = joined(currentRows())
 
@@ -102,7 +86,7 @@ class CoordinatesHud : MinecraftTextHud("overlaymod_coordinates.yml", "Coordinat
     }
 
     private fun coordinate(value: Double) =
-        if (precision <= 0) value.roundToLong().toString() else "%.${precision}f".format(java.util.Locale.ROOT, value)
+        if (precision <= 0) value.roundToLong().toString() else "%.${precision}f".format(Locale.ROOT, value)
 
     private fun rows(x: Double, y: Double, z: Double, facing: CompassDirection?) = listOf(
         Row(prefixX + coordinate(x) + suffixX, facing?.let { signLabel(it.dx) } ?: ""),
@@ -120,7 +104,7 @@ class CoordinatesHud : MinecraftTextHud("overlaymod_coordinates.yml", "Coordinat
 
     override fun refresh() {
         if (!vertical) {
-            verticalLayout = VerticalLayout(emptyList(), 0f, 0f)
+            verticalLayout = EMPTY_LAYOUT
             super.refresh()
             return
         }
@@ -156,5 +140,6 @@ class CoordinatesHud : MinecraftTextHud("overlaymod_coordinates.yml", "Coordinat
     private companion object {
         // Sign Gap 0 means -1, so the sign starts 1 pixel into the coordinate.
         const val BASE_SIGN_GAP = -1f
+        val EMPTY_LAYOUT = VerticalLayout(emptyList(), 0f, 0f)
     }
 }

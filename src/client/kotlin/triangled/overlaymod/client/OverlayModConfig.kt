@@ -106,7 +106,7 @@ object OverlayModConfig : Config("overlay-mod.json", "/assets/overlay-mod/icon.p
     @Keybind(title = "Peek Chat", description = "Hold (or press, in toggle mode) to peek at chat", category = "Chat Peek", subcategory = "General")
     var chatPeekKey: OneConfigKeybind = KeybindHelper.builder()
         .key(InputConstants.KEY_Z)
-        .action(Consumer<Boolean> { ChatPeek.setKeyHeld(it) })
+        .action(Consumer(ChatPeek::setKeyHeld))
         .register()
 
     @JvmField
@@ -123,7 +123,7 @@ object OverlayModConfig : Config("overlay-mod.json", "/assets/overlay-mod/icon.p
     @Keybind(title = "Toggle Barrier Visibility", description = "Press to show or hide barrier blocks", category = "Barrier Visibility", subcategory = "General")
     var barrierToggleKey: OneConfigKeybind = KeybindHelper.builder()
         .key(InputConstants.KEY_GRAVE)
-        .action(Runnable { BarrierVisibility.toggle() })
+        .action(Runnable(BarrierVisibility::toggle))
         .register()
 
     @JvmField

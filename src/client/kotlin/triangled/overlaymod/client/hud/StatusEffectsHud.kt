@@ -27,133 +27,102 @@ class StatusEffectsHud : OverlayHud("overlaymod_status_effects.yml", "Status Eff
     // --------------- CONFIGS ---------------
     // VISIBILITY
 
-    @JvmField
     @Switch(title = "Hide Vanilla Effects", description = "Hide the vanilla effect icons in the top-right corner while this HUD is shown", subcategory = "Visibility")
     var hideVanilla = true
 
-    @JvmField
     @Switch(title = "Move Below Boss Bars", description = "Move the HUD down while boss bars above it would overlap it", subcategory = "Visibility")
     var belowBossBars = true
 
-    @JvmField
     @Number(title = "Boss Bar Y Offset", description = "Extra space below the boss bars when the HUD is moved down", min = -64f, max = 64f, subcategory = "Visibility")
     var bossBarYOffset = 1.5f
 
-    @JvmField
     @Switch(title = "Render Effect Background", description = "Draw the effect background behind each icon", subcategory = "Visibility")
     var renderBackground = true
 
-    @JvmField
     @Switch(title = "Separate Negative Effects", description = "Put harmful effects on their own row below beneficial ones", subcategory = "Visibility")
     var separateNegative = true
 
-    @JvmField
     @Switch(title = "Show Amplifier", description = "Show the effect level on the icon", subcategory = "Visibility")
     var renderAmplifier = true
 
-    @JvmField
     @Switch(title = "Subscript Amplifier", description = "Draw the effect level using subscript digits", subcategory = "Visibility")
     var subscriptAmplifier = true
 
-    @JvmField
     @Switch(title = "Show Duration", description = "Show the time remaining under each icon", subcategory = "Visibility")
     var renderDuration = true
 
     // TEXT
 
-    @JvmField
     @Text(title = "Seconds Format", description = "Under a minute", subcategory = "Text")
     var secondsFormat = "0:ss"
 
-    @JvmField
     @Text(title = "Minutes Format", description = "Under ten minutes", subcategory = "Text")
     var minutesFormat = "m:ss"
 
-    @JvmField
     @Text(title = "Long Minutes Format", description = "Ten minutes up to an hour", subcategory = "Text")
     var minutesFormatLong = "m\\m"
 
-    @JvmField
     @Text(title = "Hours Format", description = "An hour up to a day", subcategory = "Text")
     var hourFormat = "h\\h"
 
-    @JvmField
     @Text(title = "Days Format", description = "A day or longer", subcategory = "Text")
     var dayFormat = "d\\d"
 
-    @JvmField
     @Text(title = "Amplifier Prefix", description = "Text before the level", subcategory = "Text")
     var amplifierText = ""
 
-    @JvmField
     @Text(title = "Ambient Amplifier Prefix", description = "Text before the level of a beacon/conduit effect", subcategory = "Text")
     var ambientAmplifierText = ""
 
-    @JvmField
     @Text(title = "Duration Prefix", description = "Text before the duration", subcategory = "Text")
     var durationText = ""
 
-    @JvmField
     @Text(title = "Ambient Duration Prefix", description = "Text before the duration of a beacon/conduit effect", subcategory = "Text")
     var ambientDurationText = ""
 
-    @JvmField
     @Text(title = "Expiring Prefix", description = "Text before the duration once the effect is about to run out", subcategory = "Text")
     var expirationText = ""
 
-    @JvmField
     @Slider(title = "Expiring Threshold", description = "Seconds left at which an effect counts as expiring and starts blinking", min = 0f, max = 59f, step = 1f, subcategory = "Text")
     var expirationDuration = 10
 
     // STYLE
 
-    @JvmField
     @Color(title = "Ambient Amplifier Color", subcategory = "Style")
     var ambientAmplifierColor = PolyColor(0xFFFFFF55.toInt(), false, 1f)
 
-    @JvmField
     @Color(title = "Ambient Duration Color", subcategory = "Style")
     var ambientDurationColor = PolyColor(0xFFFFFF55.toInt(), false, 1f)
 
-    @JvmField
     @Color(title = "Expiring Color", subcategory = "Style")
     var expirationColor = PolyColor(0xFFFF5555.toInt(), false, 1f)
 
     // LAYOUT
 
-    @JvmField
     @Dropdown(title = "Row Alignment", description = "How a shorter row lines up against the longer one", subcategory = "Layout")
     var rowAlignment = TextAlignment.MIDDLE
 
-    @JvmField
     @Slider(title = "Effect Gap", description = "Space between icons", min = -8f, max = 16f, step = 1f, subcategory = "Layout")
     var effectGap = 2
 
-    @JvmField
     @Number(title = "Row Gap", description = "Space between the beneficial and harmful rows", min = -24f, max = 64f, subcategory = "Layout")
     var rowGap = 6.5f
 
-    @JvmField
     @Number(title = "Amplifier Scale", min = 0.1f, max = 4f, subcategory = "Layout")
     var amplifierScale = 0.5f
 
-    @JvmField
     @Number(title = "Amplifier X Offset", min = -32f, max = 32f, subcategory = "Layout")
     var amplifierXOffset = 0.5f
 
-    @JvmField
     @Number(title = "Amplifier Y Offset", description = "Positive moves up", min = -32f, max = 32f, subcategory = "Layout")
     var amplifierYOffset = 0.5f
 
-    @JvmField
     @Number(title = "Duration Scale", min = 0.1f, max = 4f, subcategory = "Layout")
     var durationScale = 1f
 
-    @JvmField
     @Number(title = "Duration X Offset", min = -32f, max = 32f, subcategory = "Layout")
     var durationXOffset = 0.5f
 
-    @JvmField
     @Number(title = "Duration Y Offset", description = "Positive moves up", min = -32f, max = 32f, subcategory = "Layout")
     var durationYOffset = 3.5f
     // ---------------------------------------
@@ -203,13 +172,17 @@ class StatusEffectsHud : OverlayHud("overlaymod_status_effects.yml", "Status Eff
         val amplifierStyle = LabelStyle(text, amplifierScale, amplifierXOffset, amplifierYOffset)
         val durationStyle = LabelStyle(text, durationScale, durationXOffset, durationYOffset)
         val amplifierYShift = if (subscriptAmplifier) -1.5f else 0f
-        return slots.flatMap { slot ->
-            val effect = slot.effect
-            listOfNotNull(
-                if (renderAmplifier && effect.amplifier > 0) amplifierStyle.at(slot, amplifierLabel(effect), AMPLIFIER_BASELINE,
-                    amplifierYShift, if (effect.isAmbient) ambientAmplifierColor else text.textColor) else null,
-                if (renderDuration) durationStyle.at(slot, durationLabel(effect), DURATION_BASELINE, 1f, durationColor(effect)) else null,
-            )
+        return buildList {
+            for (slot in slots) {
+                val effect = slot.effect
+                if (renderAmplifier && effect.amplifier > 0) {
+                    val color = if (effect.isAmbient) ambientAmplifierColor else text.textColor
+                    add(amplifierStyle.at(slot, amplifierLabel(effect), AMPLIFIER_BASELINE, amplifierYShift, color))
+                }
+                if (renderDuration) {
+                    add(durationStyle.at(slot, durationLabel(effect), DURATION_BASELINE, 1f, durationColor(effect)))
+                }
+            }
         }
     }
 

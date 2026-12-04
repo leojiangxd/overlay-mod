@@ -8,7 +8,6 @@ import org.polyfrost.oneconfig.api.hud.v1.HudManager
 
 class ClockHud : MinecraftTextHud("overlaymod_clock.yml", "Clock", Category.INFO) {
     // --------------- CONFIGS ---------------
-    @JvmField
     @Text(title = "Format", description = "Date/time pattern, for example h:mm a. Wrap literal text in single quotes")
     var format = "h:mm"
     // ---------------------------------------
@@ -31,11 +30,7 @@ class ClockHud : MinecraftTextHud("overlaymod_clock.yml", "Clock", Category.INFO
     private fun formatter(): DateTimeFormatter? {
         if (format != cachedPattern) {
             cachedPattern = format
-            cachedFormatter = try {
-                DateTimeFormatter.ofPattern(format)
-            } catch (_: IllegalArgumentException) {
-                null
-            }
+            cachedFormatter = runCatching { DateTimeFormatter.ofPattern(format) }.getOrNull()
         }
         return cachedFormatter
     }

@@ -20,7 +20,7 @@ public class ChatPeekMouseHandlerMixin {
             return;
         }
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.player == null || minecraft.gui == null) {
+        if (minecraft.player == null) {
             return;
         }
         int scrollLines = OverlayModConfig.chatPeekScrollLines;
