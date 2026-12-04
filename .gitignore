@@ -46,3 +46,7 @@ oneconfig/
 # logs
 
 logs/
+
+# kotlin
+
+.kotlin/
