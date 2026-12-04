@@ -13,7 +13,7 @@ import triangled.overlaymod.client.hud.StatusEffectsHud
 
 object OverlayModClient : ClientModInitializer {
 	override fun onInitializeClient() {
-		OverlayModConfig.INSTANCE.preload()
+		OverlayModConfig.preload()
 		HudManager.register(CoordinatesHud())
 		HudManager.register(CompassHud())
 		HudManager.register(ClockHud())

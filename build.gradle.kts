@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
 	id("net.fabricmc.fabric-loom")
 	id("org.jetbrains.kotlin.jvm") version "2.5.0"
+	id("org.jetbrains.kotlin.plugin.compose") version "2.5.0"
 }
 
 repositories {
