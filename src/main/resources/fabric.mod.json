@@ -9,7 +9,7 @@
 	],
 	"contact": {
 		"homepage": "https://modrinth.com/mod/overlay-mod",
-		"sources": "https://github.com/leojiangxd/triangled-mods"
+		"sources": "https://github.com/mctmods/MCTMods"
 	},
 	"license": "CC0-1.0",
 	"icon": "assets/overlay-mod/icon.png",
