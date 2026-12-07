@@ -17,9 +17,9 @@ import org.polyfrost.compose.layout.PolyInsets
 import org.polyfrost.compose.render.RenderContext
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
-import triangled.lib.hud.HudTextStyle
-import triangled.lib.hud.hudsVisible
 import triangled.overlaymod.client.OverlayModConfig
+import triangled.overlaymod.client.utils.HudTextStyle
+import triangled.overlaymod.client.utils.hudsVisible
 
 abstract class OverlayHud(id: String, title: String, category: Category) :
     Hud(id, title, category) {

@@ -19,8 +19,8 @@ import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
 import org.polyfrost.oneconfig.api.config.v1.annotations.Text
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
-import triangled.lib.hud.HudTextStyle
 import triangled.overlaymod.client.utils.CompassDirection
+import triangled.overlaymod.client.utils.HudTextStyle
 
 class CoordinatesHud : OverlayTextHud("overlaymod_coordinates.yml", "Coordinates", Category.INFO) {
     @Slider(

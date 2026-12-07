@@ -2,8 +2,8 @@ package triangled.overlaymod.client.hud
 
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.TextHud
-import triangled.lib.hud.hudsVisible
 import triangled.overlaymod.client.OverlayModConfig
+import triangled.overlaymod.client.utils.hudsVisible
 
 abstract class OverlayTextHud(id: String, title: String, category: Category) :
     TextHud(id, title, category, "") {

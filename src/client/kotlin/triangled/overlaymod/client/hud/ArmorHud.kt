@@ -23,8 +23,8 @@ import org.polyfrost.compose.render.RenderContext
 import org.polyfrost.oneconfig.api.config.v1.annotations.Number
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
-import triangled.lib.hud.Bounds
 import triangled.overlaymod.client.feature.DurabilityOverlay
+import triangled.overlaymod.client.utils.Bounds
 
 class ArmorHud : OverlayHud("overlaymod_armor.yml", "Armor", Category.PLAYER) {
     @Switch(

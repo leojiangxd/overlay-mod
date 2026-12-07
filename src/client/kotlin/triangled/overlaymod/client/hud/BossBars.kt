@@ -3,9 +3,9 @@ package triangled.overlaymod.client.hud
 import net.minecraft.client.Minecraft
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
-import triangled.lib.hud.Bounds
 import triangled.overlaymod.client.mixin.BossHealthOverlayAccessor
 import triangled.overlaymod.client.mixin.HudAccessor
+import triangled.overlaymod.client.utils.Bounds
 
 object BossBars {
     // Matched by name so VanillaHUD stays optional.
