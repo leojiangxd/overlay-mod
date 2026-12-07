@@ -1,6 +1,6 @@
 plugins { id("triangled.fabric-mod") }
 
 dependencies {
-    implementation(project(":lib"))
-    "include"(project(":lib"))
+    implementation(project(":triangled-lib"))
+    "include"(project(":triangled-lib"))
 }
