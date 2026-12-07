@@ -34,6 +34,10 @@
 		"java": ">=25",
 		"fabric-api": "*",
 		"fabric-language-kotlin": "*",
-		"oneconfig": "*"
+		"oneconfig": ">=1.11.1"
+	},
+	"suggests": {
+		"vanillahud": "*",
+		"sciophobia": "*"
 	}
 }
