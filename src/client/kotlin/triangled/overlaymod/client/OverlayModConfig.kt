@@ -13,7 +13,6 @@ import org.polyfrost.oneconfig.api.config.v1.annotations.Slider
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindHelper
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
-import triangled.overlaymod.client.feature.BarrierVisibility
 import triangled.overlaymod.client.feature.ChatPeek
 import triangled.overlaymod.client.utils.TextAlignment
 
@@ -105,19 +104,4 @@ object OverlayModConfig : Config("overlay-mod.json", "/assets/overlay-mod/icon.p
     @JvmField
     @Slider(title = "Scroll Lines", description = "Lines scrolled while peeking", min = 1f, max = 20f, step = 1f, category = "Chat Peek", subcategory = "General")
     var chatPeekScrollLines = 7
-
-    @JvmField
-    @Keybind(title = "Toggle Barrier Visibility", description = "Press to show or hide barrier blocks", category = "Barrier Visibility", subcategory = "General")
-    var barrierToggleKey: OneConfigKeybind = KeybindHelper.builder()
-        .key(InputConstants.KEY_GRAVE)
-        .action(Runnable(BarrierVisibility::toggle))
-        .register()
-
-    @JvmField
-    @Switch(title = "Show Activation Message", description = "Show barrier visibility activation state in actionbar", category = "Barrier Visibility", subcategory = "General")
-    var barrierShowMessage = true
-
-    @JvmField
-    @Switch(title = "Hide Barrier Particles", description = "Hide the barrier particles while barrier visibility is on", category = "Barrier Visibility", subcategory = "General")
-    var barrierHideParticles = true
 }
