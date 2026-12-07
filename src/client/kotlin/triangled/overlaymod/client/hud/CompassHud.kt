@@ -6,7 +6,6 @@ import org.polyfrost.oneconfig.api.config.v1.annotations.Text
 import triangled.overlaymod.client.utils.CompassDirection
 
 class CompassHud : OverlayTextHud("overlaymod_compass.yml", "Compass", Category.INFO) {
-    // --------------- CONFIGS ---------------
     @Switch(title = "Ordinal Directions", description = "Show NE/SE/SW/NW instead of N/E/S/W")
     var ordinalDirections = true
 
@@ -33,7 +32,6 @@ class CompassHud : OverlayTextHud("overlaymod_compass.yml", "Compass", Category.
 
     @Text(title = "Northwest", description = "Text shown when facing northwest")
     var dirNorthWest = "ɴᴡ"
-    // ---------------------------------------
 
     override fun liveText(): String {
         val player = Minecraft.getInstance().player ?: return ""

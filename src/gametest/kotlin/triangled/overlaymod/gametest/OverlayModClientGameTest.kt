@@ -1,11 +1,15 @@
 package triangled.overlaymod.gametest
 
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.StandardCopyOption
 import java.util.concurrent.atomic.AtomicReference
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.client.gui.screens.LevelLoadingScreen
 import net.minecraft.client.gui.screens.ProgressScreen
+import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import triangled.overlaymod.client.OverlayModConfig
@@ -16,7 +20,6 @@ import triangled.overlaymod.client.hud.CoordinatesHud
 import triangled.overlaymod.client.hud.SprintingHud
 import triangled.overlaymod.client.hud.StatusEffectsHud
 
-/** Joins a fresh singleplayer world and checks when each HUD shows, saving screenshots for review. */
 class OverlayModClientGameTest : FabricClientGameTest {
     private companion object {
         val HUD_TYPES = listOf(CoordinatesHud::class.java, CompassHud::class.java, ClockHud::class.java,
@@ -30,7 +33,6 @@ class OverlayModClientGameTest : FabricClientGameTest {
         }
         check(shownHuds(context).isEmpty()) { "no HUD before a world is loaded, got ${shownHuds(context)}" }
 
-        // Records the first HUD that shows while a loading screen is up
         val shownWhileLoading = AtomicReference<String?>()
         context.runOnClient<RuntimeException> {
             ClientTickEvents.END_CLIENT_TICK.register { minecraft ->
@@ -63,12 +65,17 @@ class OverlayModClientGameTest : FabricClientGameTest {
             context.waitTicks(5)
             check(!shown<SprintingHud>(context)) { "sprinting hides once sprint is let go" }
 
-            world.server.runCommand("effect give @a minecraft:night_vision infinite 0 true") // hidden particles hide the icon too, so the HUD skips it
             world.server.runCommand("effect give @a minecraft:speed 120 1")
             world.server.runCommand("effect give @a minecraft:poison 30 0")
             world.connection.waitForClientboundPackets()
             context.waitTicks(5)
             check(shown<StatusEffectsHud>(context)) { "status effects show with active effects" }
+            val widthBefore = effectsWidth(context)
+            // Hiding particles also clears vanilla's showIcon flag, yet the effect is still active
+            world.server.runCommand("effect give @a minecraft:night_vision infinite 0 true")
+            world.connection.waitForClientboundPackets()
+            context.waitTicks(5)
+            check(effectsWidth(context) > widthBefore) { "an effect without particles still shows" }
             check(context.computeOnClient<Boolean, RuntimeException> { StatusEffectsHud.replacesVanilla() }) {
                 "vanilla effect icons are hidden while the status effects HUD shows"
             }
@@ -88,7 +95,23 @@ class OverlayModClientGameTest : FabricClientGameTest {
             placeHuds(context)
             context.waitTicks(2)
             context.takeScreenshot("overlay-2b-vertical")
-            context.runOnClient<RuntimeException> { setVertical(false) }
+
+            // A custom font family reaches every HUD, including those that draw their own text. OneConfig only loads
+            // fonts installed in its own fonts folder, loading in the background, so install Windows' Arial there first
+            context.runOnClient<RuntimeException> {
+                val fonts = ConfigManager.core().folder.resolve("OneConfig/fonts")
+                Files.createDirectories(fonts)
+                Files.copy(Path.of("C:/Windows/Fonts/arial.ttf"), fonts.resolve("arial.ttf"), StandardCopyOption.REPLACE_EXISTING)
+                for (hud in overlayHuds()) hud.fontFamily = "Arial"
+            }
+            context.waitTicks(40)
+            placeHuds(context)
+            context.waitTicks(2)
+            context.takeScreenshot("overlay-2c-custom-font")
+            context.runOnClient<RuntimeException> {
+                for (hud in overlayHuds()) hud.fontFamily = ""
+                setVertical(false)
+            }
 
             context.runOnClient<RuntimeException> { OverlayModConfig.enabled = false }
             context.waitTicks(5)
@@ -121,6 +144,9 @@ class OverlayModClientGameTest : FabricClientGameTest {
     private fun setVertical(vertical: Boolean) {
         for (hud in overlayHuds()) if (hud is CoordinatesHud || hud is ArmorHud) hud.tree.getProp("vertical")!!.setAs(vertical)
     }
+
+    private fun effectsWidth(context: ClientGameTestContext) =
+        context.computeOnClient<Float, RuntimeException> { overlayHuds().first { it is StatusEffectsHud }.scaledWidth }
 
     private fun overlayHuds(): List<Hud> = HudManager.activeInstances.filter { it.javaClass.name.startsWith("triangled.overlaymod.") }
 

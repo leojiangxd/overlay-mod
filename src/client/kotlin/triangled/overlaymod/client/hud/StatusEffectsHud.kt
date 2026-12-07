@@ -28,9 +28,6 @@ import triangled.overlaymod.client.utils.Subscript
 import triangled.overlaymod.client.utils.TextAlignment
 
 class StatusEffectsHud : OverlayHud("overlaymod_status_effects.yml", "Status Effects", Category.PLAYER) {
-    // --------------- CONFIGS ---------------
-    // VISIBILITY
-
     @Switch(title = "Hide Vanilla Effects", description = "Hide the vanilla effect icons in the top-right corner while this HUD is shown", subcategory = "Visibility")
     var hideVanilla = true
 
@@ -54,8 +51,6 @@ class StatusEffectsHud : OverlayHud("overlaymod_status_effects.yml", "Status Eff
 
     @Switch(title = "Show Duration", description = "Show the time remaining under each icon", subcategory = "Visibility")
     var renderDuration = true
-
-    // TEXT
 
     @Text(title = "Seconds Format", description = "Under a minute", subcategory = "Text")
     var secondsFormat = "0:ss"
@@ -90,8 +85,6 @@ class StatusEffectsHud : OverlayHud("overlaymod_status_effects.yml", "Status Eff
     @Slider(title = "Expiring Threshold", description = "Seconds left at which an effect counts as expiring and starts blinking", min = 0f, max = 59f, step = 1f, subcategory = "Text")
     var expirationDuration = 10
 
-    // STYLE
-
     @Color(title = "Ambient Amplifier Color", subcategory = "Style")
     var ambientAmplifierColor = PolyColor(0xFFFFFF55.toInt(), false, 1f)
 
@@ -100,8 +93,6 @@ class StatusEffectsHud : OverlayHud("overlaymod_status_effects.yml", "Status Eff
 
     @Color(title = "Expiring Color", subcategory = "Style")
     var expirationColor = PolyColor(0xFFFF5555.toInt(), false, 1f)
-
-    // LAYOUT
 
     @Dropdown(title = "Row Alignment", description = "How a shorter row lines up against the longer one", subcategory = "Layout")
     var rowAlignment = TextAlignment.MIDDLE
@@ -129,7 +120,6 @@ class StatusEffectsHud : OverlayHud("overlaymod_status_effects.yml", "Status Eff
 
     @Number(title = "Duration Y Offset", description = "Positive moves up", min = -32f, max = 32f, subcategory = "Layout")
     var durationYOffset = 3.5f
-    // ---------------------------------------
 
     private class Slot(val effect: MobEffectInstance, val x: Float, val y: Float)
 
@@ -159,7 +149,7 @@ class StatusEffectsHud : OverlayHud("overlaymod_status_effects.yml", "Status Eff
         return if (beneficial.isEmpty()) listOf(harmful) else listOf(beneficial, harmful)
     }
 
-    private fun activeEffects() = player?.activeEffects?.filter { it.showIcon() }?.sorted() ?: emptyList()
+    private fun activeEffects() = player?.activeEffects?.sorted() ?: emptyList()
 
     private fun rowWidth(count: Int) = if (count == 0) 0f else (count - 1) * (SLOT_SIZE + effectGap) + SLOT_SIZE.toFloat()
 
@@ -234,7 +224,7 @@ class StatusEffectsHud : OverlayHud("overlaymod_status_effects.yml", "Status Eff
             0f, 0f, 1f, 1f, tint, FilterQuality.None)
     }
 
-    // Returns the icon's opacity, using vanilla's blinking when expiring.
+    // Vanilla's blink formula for expiring effects.
     private fun iconAlpha(effect: MobEffectInstance): Float {
         if (!effect.endsWithin((expirationDuration + 1) * TICKS_PER_SECOND)) return 1f
         val ticksLeft = effect.duration
@@ -297,7 +287,6 @@ class StatusEffectsHud : OverlayHud("overlaymod_status_effects.yml", "Status Eff
         fun replacesVanilla() = OverlayModConfig.enabled &&
             HudManager.activeInstances.any { it is StatusEffectsHud && it.hideVanilla && !it.hidden }
 
-        // Hides the vanilla effect icons through OneConfig while this HUD replaces them.
         @OptIn(ExperimentalOneConfigUiApi::class)
         fun init() = ClientTickEvents.END_CLIENT_TICK.register {
             val hide = replacesVanilla()

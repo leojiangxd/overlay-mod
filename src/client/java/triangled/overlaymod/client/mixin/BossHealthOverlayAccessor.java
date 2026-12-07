@@ -7,7 +7,6 @@ import net.minecraft.client.gui.components.LerpingBossEvent;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-// Lets the mod read the boss bars vanilla is tracking.
 @Mixin(BossHealthOverlay.class)
 public interface BossHealthOverlayAccessor {
     @Accessor("events")

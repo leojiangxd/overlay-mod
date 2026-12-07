@@ -54,7 +54,7 @@ abstract class OverlayHud(id: String, title: String, category: Category) : Hud(i
 
     protected abstract fun refresh()
 
-    // Draws the HUD. Each HUD overrides this or content() to draw itself.
+    // Subclasses override this or content().
     protected open fun paint(renderContext: RenderContext, x: Float, y: Float) {}
 
     protected fun setSize(width: Float, height: Float) {
@@ -73,7 +73,6 @@ abstract class OverlayHud(id: String, title: String, category: Category) : Hud(i
         return true
     }
 
-    // Whether the HUD has anything to draw right now.
     protected open fun hasContent() = true
 
     final override fun shouldShow() = overlayHudsVisible() && hasContent()

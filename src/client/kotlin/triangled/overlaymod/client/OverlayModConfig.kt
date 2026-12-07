@@ -23,9 +23,6 @@ object OverlayModConfig : Config("overlay-mod.json", "/assets/overlay-mod/icon.p
     @MasterToggle
     var enabled = true
 
-    // ------------- Durability --------------
-    // VISIBILITY
-
     @JvmField
     @Switch(title = "Durability Text", description = "Show the remaining durability over the item's durability bar", category = "Durability", subcategory = "Visibility")
     var durabilityShowText = true
@@ -37,8 +34,6 @@ object OverlayModConfig : Config("overlay-mod.json", "/assets/overlay-mod/icon.p
     @JvmField
     @Switch(title = "Show At Full Durability", description = "Keep showing the durability on undamaged items", category = "Durability", subcategory = "Visibility")
     var durabilityShowAtFull = false
-
-    // FORMAT
 
     @JvmField
     @Switch(title = "Show As Percentage", description = "Show remaining durability as a percentage instead of a count", category = "Durability", subcategory = "Format")
@@ -56,8 +51,6 @@ object OverlayModConfig : Config("overlay-mod.json", "/assets/overlay-mod/icon.p
     @Slider(title = "Subscript Digit Limit", description = "Digits shown before switching to scientific notation, in subscript", min = 1f, max = 10f, step = 1f, category = "Durability", subcategory = "Format")
     var durabilitySubscriptDigitLimit = 5
 
-    // STYLE
-
     @JvmField
     @Switch(title = "Text Shadow", description = "Draw the durability text with the vanilla drop shadow", category = "Durability", subcategory = "Style")
     var durabilityShadow = true
@@ -69,8 +62,6 @@ object OverlayModConfig : Config("overlay-mod.json", "/assets/overlay-mod/icon.p
     @JvmField
     @Color(title = "Color", description = "Colour of the durability text when a custom colour is in use", category = "Durability", subcategory = "Style")
     var durabilityColor: PolyColor? = PolyColor(0xFFFFFFFF.toInt(), false, 1f)
-
-    // POSITION
 
     @JvmField
     @Dropdown(title = "Alignment", description = "Where the durability text sits over the bar", category = "Durability", subcategory = "Position")
@@ -91,8 +82,6 @@ object OverlayModConfig : Config("overlay-mod.json", "/assets/overlay-mod/icon.p
     @JvmField
     @Number(title = "Exponent Y Offset", description = "Vertical nudge for the exponent marker in scientific notation", min = -32f, max = 32f, category = "Durability", subcategory = "Position")
     var durabilityExponentYOffset = 0f
-
-    // -------------- CHAT PEEK --------------
 
     @JvmField
     @Switch(title = "Chat Peek", description = "Show chat without opening it", category = "Chat Peek", subcategory = "General")
@@ -116,8 +105,6 @@ object OverlayModConfig : Config("overlay-mod.json", "/assets/overlay-mod/icon.p
     @JvmField
     @Slider(title = "Scroll Lines", description = "Lines scrolled while peeking", min = 1f, max = 20f, step = 1f, category = "Chat Peek", subcategory = "General")
     var chatPeekScrollLines = 7
-
-    // --------- BARRIER VISIBILITY ---------
 
     @JvmField
     @Keybind(title = "Toggle Barrier Visibility", description = "Press to show or hide barrier blocks", category = "Barrier Visibility", subcategory = "General")

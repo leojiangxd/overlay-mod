@@ -6,7 +6,6 @@ import net.minecraft.client.gui.components.ChatComponent;
 import org.spongepowered.asm.mixin.Mixin;
 import triangled.overlaymod.client.feature.ChatPeek;
 
-// Makes chat act as if it's open while peeking.
 @Mixin(ChatComponent.class)
 public class ChatPeekChatComponentMixin {
     // Reports chat as focused while peeking so older messages stay visible.

@@ -10,7 +10,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import triangled.overlaymod.client.feature.ChatPeek;
 
-// Draws chat in full while peeking, even though the chat screen is closed.
 @Mixin(Hud.class)
 public class ChatPeekHudMixin {
         // Draws chat in foreground mode while peeking, like when chat is open.
@@ -19,8 +18,7 @@ public class ChatPeekHudMixin {
                 return ChatPeek.isPeeking() ? ChatComponent.DisplayMode.FOREGROUND : original;
         }
 
-        // Treats chat as focused here only when the chat screen is really open,
-        // so the HUD still draws chat while peeking.
+        // Peeking reports chat as focused, which would make vanilla skip HUD chat; only skip it for the real chat screen.
         @ModifyExpressionValue(method = "extractChat", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/ChatComponent;isChatFocused()Z"))
         private boolean overlayMod$onlySkipForChatScreen(boolean original) {
                 return Minecraft.getInstance().gui.screen() instanceof ChatScreen;

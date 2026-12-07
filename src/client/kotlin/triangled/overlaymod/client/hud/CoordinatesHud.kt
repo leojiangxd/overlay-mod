@@ -23,7 +23,6 @@ import triangled.overlaymod.client.utils.CompassDirection
 import triangled.overlaymod.client.utils.HudTextStyle
 
 class CoordinatesHud : OverlayTextHud("overlaymod_coordinates.yml", "Coordinates", Category.INFO) {
-    // --------------- CONFIGS ---------------
     @Slider(title = "Precision", description = "Decimal places shown for each coordinate", min = 0f, max = 10f, step = 1f, subcategory = "Coordinates")
     var precision = 0
 
@@ -74,7 +73,6 @@ class CoordinatesHud : OverlayTextHud("overlaymod_coordinates.yml", "Coordinates
 
     @Text(title = "Neutral Sign", description = "Text shown when the axis is not changing. Leave empty to hide the sign", subcategory = "Axis Signs")
     var signNone = ""
-    // ---------------------------------------
 
     private data class Row(val coordinate: String, val sign: String)
 

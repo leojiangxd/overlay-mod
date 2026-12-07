@@ -5,12 +5,12 @@ import net.minecraft.client.Minecraft
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.compose.render.PolyFont
 import org.polyfrost.compose.render.RenderContext
-import org.polyfrost.oneconfig.api.hud.v1.Font
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 
 class HudTextStyle(hud: Hud) {
-    private val usePoppins = hud.font == Font.Poppins
-    private val poppinsFontName = hud.getPoppinsFontName()
+    // Same lookup as OneConfig's TextHud; null means the Minecraft font.
+    private val poppinsFontName = OneConfigFonts.nameOf(hud)
+    private val usePoppins = poppinsFontName != null
     private val textScale = hud.textScale
     private val underlined = hud.textUnderline
     private val caseType = hud.caseType
@@ -38,7 +38,7 @@ class HudTextStyle(hud: Hud) {
 
     private fun plain(text: String) = ChatFormatting.stripFormatting(cased(text)) ?: ""
 
-    private fun poppinsFont(extraScale: Float) = PolyFont(poppinsFontName, 8f * textScale * extraScale)
+    private fun poppinsFont(extraScale: Float) = PolyFont(poppinsFontName!!, 8f * textScale * extraScale)
 
     private fun outlineInset(scaledPixel: Float) = if (outline) scaledPixel else 0f
 

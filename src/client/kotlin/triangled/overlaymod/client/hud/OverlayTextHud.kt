@@ -3,7 +3,6 @@ package triangled.overlaymod.client.hud
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.TextHud
 
-// A single line of text drawn by OneConfig's TextHud, hidden while there's nothing to show.
 abstract class OverlayTextHud(id: String, title: String, category: Category) : TextHud(id, title, category, "") {
     @Transient
     private var shownText = ""
@@ -17,10 +16,10 @@ abstract class OverlayTextHud(id: String, title: String, category: Category) : T
         showShadow = true
     }
 
-    // Returns the text to show, or blank to hide the HUD.
+    // Blank hides the HUD.
     protected abstract fun liveText(): String
 
-    // Returns sample text for the HUD editor when liveText is blank.
+    // Shown in the HUD editor while liveText is blank.
     protected abstract fun previewText(): String
 
     final override fun getText(): String {

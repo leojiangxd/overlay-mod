@@ -7,8 +7,6 @@ import triangled.overlaymod.client.mixin.BossHealthOverlayAccessor
 import triangled.overlaymod.client.mixin.HudAccessor
 import triangled.overlaymod.client.utils.Bounds
 
-// Finds where boss bars sit on screen: VanillaHUD's boss bar HUD when that mod
-// is installed, otherwise vanilla's own layout.
 object BossBars {
     // Matched by name so VanillaHUD stays optional.
     private const val VANILLAHUD_BOSS_BAR = "org.polyfrost.vanillahud.hud.BossBarHud"

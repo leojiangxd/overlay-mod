@@ -9,10 +9,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import triangled.overlaymod.client.OverlayModConfig;
 import triangled.overlaymod.client.feature.BarrierVisibility;
 
-// Stops the floating barrier markers while barriers are already shown.
 @Mixin(ClientLevel.class)
 public abstract class BarrierParticlesMixin {
-    // Skips barrier markers when the hide-particles option is on.
+    // Vanilla floats markers over barriers while you hold one; they'd cover the blocks we already show.
     @ModifyReturnValue(method = "getMarkerParticleTarget", at = @At("RETURN"))
     private Block overlayMod$hideBarrierMarkers(Block original) {
         if (original == Blocks.BARRIER && OverlayModConfig.barrierHideParticles

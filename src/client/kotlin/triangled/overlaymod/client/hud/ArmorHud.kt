@@ -27,7 +27,6 @@ import triangled.overlaymod.client.feature.DurabilityOverlay
 import triangled.overlaymod.client.utils.Bounds
 
 class ArmorHud : OverlayHud("overlaymod_armor.yml", "Armor", Category.PLAYER) {
-    // --------------- CONFIGS ---------------
     @Switch(title = "Show Empty Slots", description = "Keep a slot for armor pieces you aren't wearing")
     var showEmptyArmor = false
 
@@ -45,7 +44,6 @@ class ArmorHud : OverlayHud("overlaymod_armor.yml", "Armor", Category.PLAYER) {
 
     @Number(title = "Offhand X Offset", description = "Extra space beside the offhand slot when the HUD is moved", min = -64f, max = 64f)
     var offhandXOffset = 7f
-    // ---------------------------------------
 
     @Transient
     private var displayedArmor = mutableStateOf(emptyList<ItemStack>())
@@ -130,8 +128,7 @@ class ArmorHud : OverlayHud("overlaymod_armor.yml", "Armor", Category.PLAYER) {
         }
     }
 
-    // Draws the hotbar texture behind the slots by joining its left and right ends,
-    // rotated when the HUD is vertical.
+    // Joins the hotbar sprite's two ends so the background fits any slot count.
     private fun drawBackground(renderContext: RenderContext, x: Float, y: Float, slotCount: Int) {
         val hotbar = McSprites.guiSprite(HOTBAR_SPRITE) ?: return
         val sprite = if (vertical) rotatedHotbar(hotbar) else hotbar

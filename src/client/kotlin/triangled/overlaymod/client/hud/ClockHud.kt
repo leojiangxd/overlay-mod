@@ -8,10 +8,8 @@ import org.polyfrost.oneconfig.api.config.v1.annotations.Text
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 
 class ClockHud : OverlayTextHud("overlaymod_clock.yml", "Clock", Category.INFO) {
-    // --------------- CONFIGS ---------------
     @Text(title = "Format", description = "Date/time pattern, for example h:mm a. Wrap literal text in single quotes")
     var format = "h:mm"
-    // ---------------------------------------
 
     @Transient
     private var cachedPattern: String? = null

@@ -9,10 +9,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import triangled.overlaymod.client.OverlayModConfig;
 import triangled.overlaymod.client.feature.ChatPeek;
 
-// Lets the scroll wheel scroll chat while peeking.
 @Mixin(MouseHandler.class)
 public class ChatPeekMouseHandlerMixin {
-    // Scrolls chat instead of the hotbar while peeking when enabled in the config.
     @Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
     private void overlayMod$scrollChatWhilePeeking(long windowHandle, double horizontalScroll, double verticalScroll,
             CallbackInfo callback) {

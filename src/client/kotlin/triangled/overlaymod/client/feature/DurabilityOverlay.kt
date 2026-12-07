@@ -122,7 +122,6 @@ object DurabilityOverlay {
         target.text(exponentDigits, cursorX, originY, TEXT_SCALE, color, shadow)
     }
 
-    // Returns null when no durability text should show.
     private fun durabilityText(stack: ItemStack): DurabilityText? {
         if (stack.maxDamage == 0 || stack.components.has(DataComponents.UNBREAKABLE)) return null
         val remainingDurability = stack.maxDamage - stack.damageValue

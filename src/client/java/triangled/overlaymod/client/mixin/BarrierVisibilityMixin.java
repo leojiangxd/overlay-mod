@@ -12,19 +12,16 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import triangled.overlaymod.client.feature.BarrierVisibility;
 
-// Makes barrier blocks draw like a normal see-through block when shown.
 @Mixin(BlockBehaviour.BlockStateBase.class)
 public abstract class BarrierVisibilityMixin {
-    // Gives access to the block this state belongs to.
     @Shadow
     public abstract Block getBlock();
 
-    // Returns true when this is a barrier and barriers are being shown.
     private boolean overlayMod$isShownBarrier() {
         return BarrierVisibility.isVisible() && this.getBlock() == Blocks.BARRIER;
     }
 
-    // Tells the game to draw barriers with their model instead of nothing.
+    // Vanilla barriers are INVISIBLE; MODEL draws their texture.
     @WrapMethod(method = "getRenderShape")
     private RenderShape overlayMod$renderShape(Operation<RenderShape> original) {
         RenderShape result = original.call();

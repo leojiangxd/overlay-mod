@@ -55,7 +55,7 @@ dependencies {
 	implementation("net.fabricmc:fabric-language-kotlin:${providers.gradleProperty("fabric_kotlin_version").get()}")
 
 	val oneConfigModLoader = "fabric"
-	val oneConfigVersion = "1.10.4"
+	val oneConfigVersion = "1.11.1"
 	implementation("org.polyfrost.oneconfig:$minecraftVersion-$oneConfigModLoader:$oneConfigVersion") {
 		exclude(group = "maven.modrinth", module = "hypixel-mod-api")
 	}
