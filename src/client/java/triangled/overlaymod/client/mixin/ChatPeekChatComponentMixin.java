@@ -8,9 +8,9 @@ import triangled.overlaymod.client.feature.ChatPeek;
 
 @Mixin(ChatComponent.class)
 public class ChatPeekChatComponentMixin {
-    // Reports chat as focused while peeking so older messages stay visible.
-    @WrapMethod(method = "isChatFocused")
-    private boolean overlayMod$peekFocusesChat(Operation<Boolean> original) {
-        return ChatPeek.isPeeking() || original.call();
-    }
+  // Reports chat as focused while peeking so older messages stay visible.
+  @WrapMethod(method = "isChatFocused")
+  private boolean overlayMod$peekFocusesChat(Operation<Boolean> original) {
+    return ChatPeek.isPeeking() || original.call();
+  }
 }

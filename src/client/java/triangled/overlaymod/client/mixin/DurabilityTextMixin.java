@@ -12,12 +12,13 @@ import triangled.overlaymod.client.feature.DurabilityOverlay;
 
 @Mixin(GuiGraphicsExtractor.class)
 public class DurabilityTextMixin {
-    @Inject(method = "itemBar", at = @At("HEAD"), cancellable = true)
-    private void onItemBar(ItemStack itemStack, int x, int y, CallbackInfo callback) {
-        if (!OverlayModConfig.enabled) {
-            return;
-        }
-        DurabilityOverlay.render((GuiGraphicsExtractor) (Object) this, Minecraft.getInstance().font, itemStack, x, y);
-        callback.cancel();
+  @Inject(method = "itemBar", at = @At("HEAD"), cancellable = true)
+  private void onItemBar(ItemStack itemStack, int x, int y, CallbackInfo callback) {
+    if (!OverlayModConfig.enabled) {
+      return;
     }
+    DurabilityOverlay.render(
+        (GuiGraphicsExtractor) (Object) this, Minecraft.getInstance().font, itemStack, x, y);
+    callback.cancel();
+  }
 }

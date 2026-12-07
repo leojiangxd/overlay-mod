@@ -7,6 +7,6 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Mixin(Hud.class)
 public interface HudAccessor {
-    @Accessor("bossOverlay")
-    BossHealthOverlay getBossOverlayField();
+  @Accessor("bossOverlay")
+  BossHealthOverlay getBossOverlayField();
 }

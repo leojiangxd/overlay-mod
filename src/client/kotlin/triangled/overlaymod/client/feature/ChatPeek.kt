@@ -24,7 +24,8 @@ object ChatPeek {
             if (!featureEnabled || !OverlayModConfig.chatPeekToggle) {
                 toggledOn = false
             }
-            val shouldPeek = featureEnabled && (if (OverlayModConfig.chatPeekToggle) toggledOn else keyHeld)
+            val shouldPeek =
+                featureEnabled && (if (OverlayModConfig.chatPeekToggle) toggledOn else keyHeld)
             if (isPeeking && !shouldPeek) {
                 minecraft.gui.hud.chat.resetChatScroll()
             }

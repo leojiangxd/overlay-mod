@@ -5,9 +5,9 @@ import org.polyfrost.oneconfig.api.hud.v1.TextHud
 import triangled.lib.hud.hudsVisible
 import triangled.overlaymod.client.OverlayModConfig
 
-abstract class OverlayTextHud(id: String, title: String, category: Category) : TextHud(id, title, category, "") {
-    @Transient
-    private var shownText = ""
+abstract class OverlayTextHud(id: String, title: String, category: Category) :
+    TextHud(id, title, category, "") {
+    @Transient private var shownText = ""
 
     init {
         padLeft = 0f

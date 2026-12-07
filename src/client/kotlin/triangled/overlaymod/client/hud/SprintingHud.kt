@@ -8,8 +8,7 @@ class SprintingHud : OverlayTextHud("overlaymod_sprinting.yml", "Sprinting", Cat
     @Text(title = "Sprinting Text", description = "Text shown while sprint is toggled on")
     var sprintingText = "ꜱᴘʀɪɴᴛɪɴɢ"
 
-    @Transient
-    private var sprintToggled = false
+    @Transient private var sprintToggled = false
 
     // The sprint key reads as released while a screen is open, so keep the last state there.
     override fun liveText(): String {

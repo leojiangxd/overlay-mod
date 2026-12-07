@@ -25,15 +25,30 @@ object DurabilityOverlay {
 
     private interface Target {
         fun fill(left: Float, top: Float, width: Float, height: Float, color: Int)
+
         fun text(text: String, x: Float, y: Float, scale: Float, color: Int, shadow: Boolean)
     }
 
     private class GuiTarget(val graphics: GuiGraphicsExtractor, val font: Font) : Target {
         override fun fill(left: Float, top: Float, width: Float, height: Float, color: Int) {
-            graphics.fill(RenderPipelines.GUI, left.toInt(), top.toInt(), (left + width).toInt(), (top + height).toInt(), color)
+            graphics.fill(
+                RenderPipelines.GUI,
+                left.toInt(),
+                top.toInt(),
+                (left + width).toInt(),
+                (top + height).toInt(),
+                color,
+            )
         }
 
-        override fun text(text: String, x: Float, y: Float, scale: Float, color: Int, shadow: Boolean) {
+        override fun text(
+            text: String,
+            x: Float,
+            y: Float,
+            scale: Float,
+            color: Int,
+            shadow: Boolean,
+        ) {
             val pose = graphics.pose()
             pose.pushMatrix()
             pose.translate(x, y)
@@ -48,7 +63,14 @@ object DurabilityOverlay {
             renderContext.rect(left, top, width, height, PolyColor(color, false, 1f), 0f)
         }
 
-        override fun text(text: String, x: Float, y: Float, scale: Float, color: Int, shadow: Boolean) {
+        override fun text(
+            text: String,
+            x: Float,
+            y: Float,
+            scale: Float,
+            color: Int,
+            shadow: Boolean,
+        ) {
             renderContext.mcText(text, x, y, color, shadow, scale)
         }
     }
@@ -70,7 +92,11 @@ object DurabilityOverlay {
         if (OverlayModConfig.durabilityShowBar && barVisible) {
             drawBar(target, stack, barLeft, barTop)
         }
-        if (!OverlayModConfig.durabilityShowText || (!barVisible && !OverlayModConfig.durabilityShowAtFull)) return
+        if (
+            !OverlayModConfig.durabilityShowText ||
+                (!barVisible && !OverlayModConfig.durabilityShowAtFull)
+        )
+            return
 
         val label = durabilityText(stack) ?: return
 
@@ -78,7 +104,10 @@ object DurabilityOverlay {
         val textHeight = font.lineHeight * TEXT_SCALE
 
         val alignment = OverlayModConfig.durabilityAlignment
-        val textX = barLeft + alignment.align(BAR_WIDTH - textWidth) + (if (alignment == TextAlignment.MIDDLE) 0.25f else 0f)
+        val textX =
+            barLeft +
+                alignment.align(BAR_WIDTH - textWidth) +
+                (if (alignment == TextAlignment.MIDDLE) 0.25f else 0f)
         var textY = barTop - textHeight + 0.5f
         if (label.subscript) {
             textY -= 0.5f + OverlayModConfig.durabilitySubscriptYOffset
@@ -87,8 +116,14 @@ object DurabilityOverlay {
             textY += 2f
         }
 
-        drawText(target, font, label, textColor(stack),
-            textX + OverlayModConfig.durabilityXOffset, textY - OverlayModConfig.durabilityYOffset)
+        drawText(
+            target,
+            font,
+            label,
+            textColor(stack),
+            textX + OverlayModConfig.durabilityXOffset,
+            textY - OverlayModConfig.durabilityYOffset,
+        )
     }
 
     private fun drawBar(target: Target, stack: ItemStack, left: Float, top: Float) {
@@ -98,11 +133,20 @@ object DurabilityOverlay {
 
     private fun textColor(stack: ItemStack): Int {
         val customColor = OverlayModConfig.durabilityColor?.argb ?: 0xFFFFFFFF.toInt()
-        val rgb = if (OverlayModConfig.durabilityUseCustomColor) customColor and 0xFFFFFF else stack.barColor
+        val rgb =
+            if (OverlayModConfig.durabilityUseCustomColor) customColor and 0xFFFFFF
+            else stack.barColor
         return ARGB.color(ARGB.alpha(customColor), rgb)
     }
 
-    private fun drawText(target: Target, font: Font, label: DurabilityText, color: Int, originX: Float, originY: Float) {
+    private fun drawText(
+        target: Target,
+        font: Font,
+        label: DurabilityText,
+        color: Int,
+        originX: Float,
+        originY: Float,
+    ) {
         val shadow = OverlayModConfig.durabilityShadow
         val text = label.text
         val exponentIndex = if (label.subscript) text.indexOf(EXPONENT_SYMBOL) else -1
@@ -113,7 +157,8 @@ object DurabilityOverlay {
 
         val baseDigits = text.substring(0, exponentIndex)
         val exponentDigits = text.substring(exponentIndex + EXPONENT_SYMBOL.length)
-        val exponentYShift = (1f - OverlayModConfig.durabilityExponentYOffset).roundToInt() * TEXT_SCALE
+        val exponentYShift =
+            (1f - OverlayModConfig.durabilityExponentYOffset).roundToInt() * TEXT_SCALE
         var cursorX = originX
         target.text(baseDigits, cursorX, originY, TEXT_SCALE, color, shadow)
         cursorX += font.width(baseDigits) * TEXT_SCALE
@@ -134,11 +179,13 @@ object DurabilityOverlay {
 
         val subscript = OverlayModConfig.durabilityUseSubscript
         val digitLimit =
-            if (subscript) OverlayModConfig.durabilitySubscriptDigitLimit else OverlayModConfig.durabilityNormalDigitLimit
+            if (subscript) OverlayModConfig.durabilitySubscriptDigitLimit
+            else OverlayModConfig.durabilityNormalDigitLimit
         val maxPlainValue = 10.0.pow(digitLimit).toLong()
 
-        val formatted = if (remainingDurability < maxPlainValue) remainingDurability.toString()
-        else "%.0e".format(remainingDurability.toDouble()).replace("e+0", EXPONENT_SYMBOL)
+        val formatted =
+            if (remainingDurability < maxPlainValue) remainingDurability.toString()
+            else "%.0e".format(remainingDurability.toDouble()).replace("e+0", EXPONENT_SYMBOL)
 
         return DurabilityText(if (subscript) Subscript.of(formatted) else formatted, subscript)
     }

@@ -3,9 +3,9 @@ package triangled.overlaymod.client.hud
 import net.minecraft.client.Minecraft
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
+import triangled.lib.hud.Bounds
 import triangled.overlaymod.client.mixin.BossHealthOverlayAccessor
 import triangled.overlaymod.client.mixin.HudAccessor
-import triangled.lib.hud.Bounds
 
 object BossBars {
     // Matched by name so VanillaHUD stays optional.
@@ -26,9 +26,11 @@ object BossBars {
     }
 
     private fun screenBounds(): Bounds? {
-        val vanillaHudBar = HudManager.activeInstances.firstOrNull { it.javaClass.name == VANILLAHUD_BOSS_BAR }
-            ?: return vanillaBounds()
-        return if (!vanillaHudBar.hidden && vanillaHudBar.shouldShow()) Bounds.of(vanillaHudBar) else null
+        val vanillaHudBar =
+            HudManager.activeInstances.firstOrNull { it.javaClass.name == VANILLAHUD_BOSS_BAR }
+                ?: return vanillaBounds()
+        return if (!vanillaHudBar.hidden && vanillaHudBar.shouldShow()) Bounds.of(vanillaHudBar)
+        else null
     }
 
     private fun vanillaBounds(): Bounds? {
@@ -44,7 +46,11 @@ object BossBars {
             i++
         }
         val screenCenterX = HudManager.guiScreenWidth / 2f
-        return Bounds(screenCenterX - BAR_WIDTH / 2f, (FIRST_BAR_Y - NAME_HEIGHT).toFloat(),
-            screenCenterX + BAR_WIDTH / 2f, nextBarY - BAR_SPACING + BAR_HEIGHT)
+        return Bounds(
+            screenCenterX - BAR_WIDTH / 2f,
+            (FIRST_BAR_Y - NAME_HEIGHT).toFloat(),
+            screenCenterX + BAR_WIDTH / 2f,
+            nextBarY - BAR_SPACING + BAR_HEIGHT,
+        )
     }
 }

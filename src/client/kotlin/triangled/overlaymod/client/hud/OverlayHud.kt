@@ -17,19 +17,17 @@ import org.polyfrost.compose.layout.PolyInsets
 import org.polyfrost.compose.render.RenderContext
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
-import triangled.overlaymod.client.OverlayModConfig
 import triangled.lib.hud.HudTextStyle
 import triangled.lib.hud.hudsVisible
+import triangled.overlaymod.client.OverlayModConfig
 
-abstract class OverlayHud(id: String, title: String, category: Category) : Hud(id, title, category) {
+abstract class OverlayHud(id: String, title: String, category: Category) :
+    Hud(id, title, category) {
     protected data class Size(val width: Float, val height: Float)
 
-    @Transient
-    private var contentSize: MutableState<Size> = mutableStateOf(Size(1f, 1f))
-    @Transient
-    private var pushX = mutableStateOf(0f)
-    @Transient
-    private var pushY = mutableStateOf(0f)
+    @Transient private var contentSize: MutableState<Size> = mutableStateOf(Size(1f, 1f))
+    @Transient private var pushX = mutableStateOf(0f)
+    @Transient private var pushY = mutableStateOf(0f)
 
     init {
         showBackground = false
@@ -41,9 +39,14 @@ abstract class OverlayHud(id: String, title: String, category: Category) : Hud(i
     protected var text = HudTextStyle(this)
         private set
 
-    protected val isPreviewing get() = HudManager.isPreviewing(this)
-    protected val mcFont: Font get() = Minecraft.getInstance().font
-    protected val player: LocalPlayer? get() = Minecraft.getInstance().player
+    protected val isPreviewing
+        get() = HudManager.isPreviewing(this)
+
+    protected val mcFont: Font
+        get() = Minecraft.getInstance().font
+
+    protected val player: LocalPlayer?
+        get() = Minecraft.getInstance().player
 
     protected abstract fun refresh()
 
@@ -70,7 +73,8 @@ abstract class OverlayHud(id: String, title: String, category: Category) : Hud(i
 
     final override fun shouldShow() = hudsVisible(OverlayModConfig.enabled) && hasContent()
 
-    override val alwaysRedraw get() = true
+    override val alwaysRedraw
+        get() = true
 
     override fun minimumSize() = Pair(padLeft + padRight + 1f, padTop + padBottom + 1f)
 
@@ -78,18 +82,25 @@ abstract class OverlayHud(id: String, title: String, category: Category) : Hud(i
     override fun Content() {
         val size = contentSize.value
         val isStatic = staticWidth && staticW > 0f && staticH > 0f
-        val box = if (isStatic) PolyModifier.size(staticW, staticH)
-            else PolyModifier.size(size.width + padLeft + padRight, size.height + padTop + padBottom)
+        val box =
+            if (isStatic) PolyModifier.size(staticW, staticH)
+            else
+                PolyModifier.size(size.width + padLeft + padRight, size.height + padTop + padBottom)
         val area = PolyModifier.size(size.width, size.height)
-        // Outer box is not absolute because polycompose 3 ignores absolute children when sizing the HUD root.
+        // Outer box is not absolute because polycompose 3 ignores absolute children when sizing the
+        // HUD root.
         NodeBox(box) {
-            NodeBox(hudBackground(box.absoluteAt(pushX.value, pushY.value)).padding(PolyInsets(padLeft, padTop, padRight, padBottom))) {
+            NodeBox(
+                hudBackground(box.absoluteAt(pushX.value, pushY.value))
+                    .padding(PolyInsets(padLeft, padTop, padRight, padBottom))
+            ) {
                 content(if (isStatic) area.align(alignment) else area)
             }
         }
     }
 
-    // Draws the HUD inside area, which is sized to the content and placed by OneConfig's padding and alignment.
+    // Draws the HUD inside area, which is sized to the content and placed by OneConfig's padding
+    // and alignment.
     @Composable
     protected open fun content(area: PolyModifier) {
         NodeCanvas(area, true) { x, y, _, _ -> paint(this, x, y) }

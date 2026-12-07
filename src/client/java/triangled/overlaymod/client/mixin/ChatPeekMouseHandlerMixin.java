@@ -11,18 +11,18 @@ import triangled.overlaymod.client.feature.ChatPeek;
 
 @Mixin(MouseHandler.class)
 public class ChatPeekMouseHandlerMixin {
-    @Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
-    private void overlayMod$scrollChatWhilePeeking(long windowHandle, double horizontalScroll, double verticalScroll,
-            CallbackInfo callback) {
-        if (!OverlayModConfig.chatPeekScroll || !ChatPeek.isPeeking() || verticalScroll == 0.0) {
-            return;
-        }
-        Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.player == null) {
-            return;
-        }
-        int scrollLines = OverlayModConfig.chatPeekScrollLines;
-        minecraft.gui.hud.getChat().scrollChat(verticalScroll > 0.0 ? scrollLines : -scrollLines);
-        callback.cancel();
+  @Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
+  private void overlayMod$scrollChatWhilePeeking(
+      long windowHandle, double horizontalScroll, double verticalScroll, CallbackInfo callback) {
+    if (!OverlayModConfig.chatPeekScroll || !ChatPeek.isPeeking() || verticalScroll == 0.0) {
+      return;
     }
+    Minecraft minecraft = Minecraft.getInstance();
+    if (minecraft.player == null) {
+      return;
+    }
+    int scrollLines = OverlayModConfig.chatPeekScrollLines;
+    minecraft.gui.hud.getChat().scrollChat(verticalScroll > 0.0 ? scrollLines : -scrollLines);
+    callback.cancel();
+  }
 }

@@ -23,30 +23,46 @@ import org.polyfrost.compose.render.RenderContext
 import org.polyfrost.oneconfig.api.config.v1.annotations.Number
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
-import triangled.overlaymod.client.feature.DurabilityOverlay
 import triangled.lib.hud.Bounds
+import triangled.overlaymod.client.feature.DurabilityOverlay
 
 class ArmorHud : OverlayHud("overlaymod_armor.yml", "Armor", Category.PLAYER) {
-    @Switch(title = "Show Empty Slots", description = "Keep a slot for armor pieces you aren't wearing")
+    @Switch(
+        title = "Show Empty Slots",
+        description = "Keep a slot for armor pieces you aren't wearing",
+    )
     var showEmptyArmor = false
 
     @Switch(title = "Reverse Order", description = "List boots first instead")
     var reverseArmorOrder = false
 
-    @Switch(title = "Vertical", description = "Stack the armor top to bottom instead of left to right")
+    @Switch(
+        title = "Vertical",
+        description = "Stack the armor top to bottom instead of left to right",
+    )
     var vertical = false
 
-    @Switch(title = "Render Armor Background", description = "Draw the background texture behind the armor")
+    @Switch(
+        title = "Render Armor Background",
+        description = "Draw the background texture behind the armor",
+    )
     var renderBackground = true
 
-    @Switch(title = "Move Away From Offhand", description = "Move the HUD sideways while the offhand slot would overlap it")
+    @Switch(
+        title = "Move Away From Offhand",
+        description = "Move the HUD sideways while the offhand slot would overlap it",
+    )
     var avoidOffhand = true
 
-    @Number(title = "Offhand X Offset", description = "Extra space beside the offhand slot when the HUD is moved", min = -64f, max = 64f)
+    @Number(
+        title = "Offhand X Offset",
+        description = "Extra space beside the offhand slot when the HUD is moved",
+        min = -64f,
+        max = 64f,
+    )
     var offhandXOffset = 7f
 
-    @Transient
-    private var displayedArmor = mutableStateOf(emptyList<ItemStack>())
+    @Transient private var displayedArmor = mutableStateOf(emptyList<ItemStack>())
 
     private fun equipment(): List<ItemStack> {
         var armor = wornArmor()
@@ -64,11 +80,17 @@ class ArmorHud : OverlayHud("overlaymod_armor.yml", "Armor", Category.PLAYER) {
     override fun refresh() {
         val currentArmor = equipment()
         val shown = displayedArmor.value
-        if (currentArmor.size != shown.size || !currentArmor.indices.all { ItemStack.matches(currentArmor[it], shown[it]) }) {
+        if (
+            currentArmor.size != shown.size ||
+                !currentArmor.indices.all { ItemStack.matches(currentArmor[it], shown[it]) }
+        ) {
             displayedArmor.value = currentArmor.map { it.copy() }
         }
         val hudLength = maxOf(1, currentArmor.size) * SLOT_SIZE + 2f
-        setSize(if (vertical) HOTBAR_HEIGHT else hudLength, if (vertical) hudLength else HOTBAR_HEIGHT)
+        setSize(
+            if (vertical) HOTBAR_HEIGHT else hudLength,
+            if (vertical) hudLength else HOTBAR_HEIGHT,
+        )
         setPush(if (avoidOffhand && !isPreviewing) offhandPush() else 0f, 0f)
     }
 
@@ -79,10 +101,18 @@ class ArmorHud : OverlayHud("overlaymod_armor.yml", "Armor", Category.PLAYER) {
         val slotOnLeft = player.mainArm == HumanoidArm.RIGHT
         val hotbarLeft = HudManager.guiScreenWidth / 2f - HOTBAR_WIDTH / 2f
         val slotX = if (slotOnLeft) hotbarLeft - OFFHAND_WIDTH else hotbarLeft + HOTBAR_WIDTH
-        val slot = Bounds.ofSize(slotX, HudManager.guiScreenHeight - OFFHAND_HEIGHT, OFFHAND_WIDTH, OFFHAND_HEIGHT)
+        val slot =
+            Bounds.ofSize(
+                slotX,
+                HudManager.guiScreenHeight - OFFHAND_HEIGHT,
+                OFFHAND_WIDTH,
+                OFFHAND_HEIGHT,
+            )
         val hud = Bounds.of(this)
         if (!hud.overlaps(slot)) return 0f
-        val push = if (slotOnLeft) -(hud.right - slot.left + offhandXOffset) else slot.right + offhandXOffset - hud.left
+        val push =
+            if (slotOnLeft) -(hud.right - slot.left + offhandXOffset)
+            else slot.right + offhandXOffset - hud.left
         return push / maxOf(0.01f, effectiveScale)
     }
 
@@ -108,13 +138,25 @@ class ArmorHud : OverlayHud("overlaymod_armor.yml", "Armor", Category.PLAYER) {
             }
             armor.forEachIndexed { i, stack ->
                 // false/null: plain icon; our own canvas below draws the durability and count
-                NodeMcItemIcon(stack, ITEM_SIZE, PolyModifier.size(ITEM_SIZE, ITEM_SIZE).absoluteAt(slotX(i).toFloat(), slotY(i).toFloat()), false, null)
+                NodeMcItemIcon(
+                    stack,
+                    ITEM_SIZE,
+                    PolyModifier.size(ITEM_SIZE, ITEM_SIZE)
+                        .absoluteAt(slotX(i).toFloat(), slotY(i).toFloat()),
+                    false,
+                    null,
+                )
             }
             NodeCanvas(fill, true) { x, y, _, _ -> drawDecorations(this, x, y, armor) }
         }
     }
 
-    private fun drawDecorations(renderContext: RenderContext, x: Float, y: Float, armor: List<ItemStack>) {
+    private fun drawDecorations(
+        renderContext: RenderContext,
+        x: Float,
+        y: Float,
+        armor: List<ItemStack>,
+    ) {
         val font = mcFont
         armor.forEachIndexed { i, stack ->
             if (stack.isEmpty) return@forEachIndexed
@@ -123,7 +165,14 @@ class ArmorHud : OverlayHud("overlaymod_armor.yml", "Armor", Category.PLAYER) {
             DurabilityOverlay.render(renderContext, font, stack, itemX, itemY)
             if (stack.count > 1) {
                 val countText = stack.count.toString()
-                renderContext.mcText(countText, itemX + 17 - font.width(countText), itemY + 9, 0xFFFFFFFF.toInt(), true, 1f)
+                renderContext.mcText(
+                    countText,
+                    itemX + 17 - font.width(countText),
+                    itemY + 9,
+                    0xFFFFFFFF.toInt(),
+                    true,
+                    1f,
+                )
             }
         }
     }
@@ -135,19 +184,65 @@ class ArmorHud : OverlayHud("overlaymod_armor.yml", "Armor", Category.PLAYER) {
         val halfLength = (slotCount * SLOT_SIZE / 2 + 1).toFloat()
         val textureFraction = halfLength / HOTBAR_WIDTH
         if (vertical) {
-            renderContext.image(sprite, x, y, HOTBAR_HEIGHT, halfLength, 0f, 0f, 1f, textureFraction, NO_TINT, FilterQuality.None)
-            renderContext.image(sprite, x, y + halfLength, HOTBAR_HEIGHT, halfLength, 0f, 1 - textureFraction, 1f, 1f, NO_TINT, FilterQuality.None)
+            renderContext.image(
+                sprite,
+                x,
+                y,
+                HOTBAR_HEIGHT,
+                halfLength,
+                0f,
+                0f,
+                1f,
+                textureFraction,
+                NO_TINT,
+                FilterQuality.None,
+            )
+            renderContext.image(
+                sprite,
+                x,
+                y + halfLength,
+                HOTBAR_HEIGHT,
+                halfLength,
+                0f,
+                1 - textureFraction,
+                1f,
+                1f,
+                NO_TINT,
+                FilterQuality.None,
+            )
         } else {
-            renderContext.image(sprite, x, y, halfLength, HOTBAR_HEIGHT, 0f, 0f, textureFraction, 1f, NO_TINT, FilterQuality.None)
-            renderContext.image(sprite, x + halfLength, y, halfLength, HOTBAR_HEIGHT, 1 - textureFraction, 0f, 1f, 1f, NO_TINT, FilterQuality.None)
+            renderContext.image(
+                sprite,
+                x,
+                y,
+                halfLength,
+                HOTBAR_HEIGHT,
+                0f,
+                0f,
+                textureFraction,
+                1f,
+                NO_TINT,
+                FilterQuality.None,
+            )
+            renderContext.image(
+                sprite,
+                x + halfLength,
+                y,
+                halfLength,
+                HOTBAR_HEIGHT,
+                1 - textureFraction,
+                0f,
+                1f,
+                1f,
+                NO_TINT,
+                FilterQuality.None,
+            )
         }
     }
 
     // McSprites hands out a new bitmap after a resource reload, which also refreshes this copy.
-    @Transient
-    private var rotatedSource: PolyBitmap? = null
-    @Transient
-    private var rotated: PolyBitmap? = null
+    @Transient private var rotatedSource: PolyBitmap? = null
+    @Transient private var rotated: PolyBitmap? = null
 
     private fun rotatedHotbar(source: PolyBitmap): PolyBitmap {
         if (source !== rotatedSource) {
@@ -164,7 +259,12 @@ class ArmorHud : OverlayHud("overlaymod_armor.yml", "Armor", Category.PLAYER) {
         val rotatedPixels = ByteArray(sourcePixels.size)
         for (y in 0 until height) {
             for (x in 0 until width) {
-                sourcePixels.copyInto(rotatedPixels, (x * height + (height - 1 - y)) * 4, (y * width + x) * 4, (y * width + x) * 4 + 4)
+                sourcePixels.copyInto(
+                    rotatedPixels,
+                    (x * height + (height - 1 - y)) * 4,
+                    (y * width + x) * 4,
+                    (y * width + x) * 4 + 4,
+                )
             }
         }
         return PolyBitmap(height, width, rotatedPixels)
@@ -180,7 +280,14 @@ class ArmorHud : OverlayHud("overlaymod_armor.yml", "Armor", Category.PLAYER) {
         const val OFFHAND_HEIGHT = 23f
         const val SLOT_SIZE = 20
         const val SLOT_PADDING = 3
-        val ARMOR_SLOTS = listOf(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET)
-        val PREVIEW_ARMOR = listOf(Items.DIAMOND_HELMET, Items.DIAMOND_CHESTPLATE, Items.DIAMOND_LEGGINGS, Items.DIAMOND_BOOTS)
+        val ARMOR_SLOTS =
+            listOf(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET)
+        val PREVIEW_ARMOR =
+            listOf(
+                Items.DIAMOND_HELMET,
+                Items.DIAMOND_CHESTPLATE,
+                Items.DIAMOND_LEGGINGS,
+                Items.DIAMOND_BOOTS,
+            )
     }
 }
