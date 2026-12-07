@@ -24,7 +24,7 @@ import org.polyfrost.oneconfig.api.config.v1.annotations.Number
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import triangled.overlaymod.client.feature.DurabilityOverlay
-import triangled.overlaymod.client.utils.Bounds
+import triangled.lib.hud.Bounds
 
 class ArmorHud : OverlayHud("overlaymod_armor.yml", "Armor", Category.PLAYER) {
     @Switch(title = "Show Empty Slots", description = "Keep a slot for armor pieces you aren't wearing")

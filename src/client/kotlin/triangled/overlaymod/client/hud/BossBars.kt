@@ -5,7 +5,7 @@ import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import triangled.overlaymod.client.mixin.BossHealthOverlayAccessor
 import triangled.overlaymod.client.mixin.HudAccessor
-import triangled.overlaymod.client.utils.Bounds
+import triangled.lib.hud.Bounds
 
 object BossBars {
     // Matched by name so VanillaHUD stays optional.

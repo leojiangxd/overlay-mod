@@ -21,9 +21,9 @@ import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.platform.VanillaHud
 import org.polyfrost.oneconfig.api.ui.v1.platform.VanillaHudElement
 import triangled.overlaymod.client.OverlayModConfig
-import triangled.overlaymod.client.utils.Bounds
+import triangled.lib.hud.Bounds
 import triangled.overlaymod.client.utils.DurationFormatUtil
-import triangled.overlaymod.client.utils.HudTextStyle
+import triangled.lib.hud.HudTextStyle
 import triangled.overlaymod.client.utils.Subscript
 import triangled.overlaymod.client.utils.TextAlignment
 

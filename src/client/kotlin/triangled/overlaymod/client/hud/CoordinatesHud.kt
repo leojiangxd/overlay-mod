@@ -20,7 +20,7 @@ import org.polyfrost.oneconfig.api.config.v1.annotations.Text
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import triangled.overlaymod.client.utils.CompassDirection
-import triangled.overlaymod.client.utils.HudTextStyle
+import triangled.lib.hud.HudTextStyle
 
 class CoordinatesHud : OverlayTextHud("overlaymod_coordinates.yml", "Coordinates", Category.INFO) {
     @Slider(title = "Precision", description = "Decimal places shown for each coordinate", min = 0f, max = 10f, step = 1f, subcategory = "Coordinates")
