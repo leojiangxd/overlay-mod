@@ -9,11 +9,11 @@
 	],
 	"contact": {
 		"homepage": "https://modrinth.com/mod/overlay-mod",
-		"sources": "https://github.com/leojiangxd/overlay-mod"
+		"sources": "https://github.com/leojiangxd/triangled-mods"
 	},
 	"license": "CC0-1.0",
 	"icon": "assets/overlay-mod/icon.png",
-	"environment": "*",
+	"environment": "client",
 	"entrypoints": {
 		"client": [
 			{
@@ -33,6 +33,7 @@
 		"minecraft": "~26.3",
 		"java": ">=25",
 		"fabric-api": "*",
-		"fabric-language-kotlin": "*"
+		"fabric-language-kotlin": "*",
+		"oneconfig": "*"
 	}
 }
