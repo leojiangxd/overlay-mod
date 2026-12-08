@@ -7,11 +7,8 @@
 		"ChatPeekHudMixin",
 		"ChatPeekMouseHandlerMixin",
 		"DurabilityTextMixin",
-		"HideVanillaEffectsMixin",
-		"BarrierParticlesMixin",
 		"BossHealthOverlayAccessor",
-		"HudAccessor",
-		"BarrierVisibilityMixin"
+		"HudAccessor"
 	],
 	"injectors": {
 		"defaultRequire": 1

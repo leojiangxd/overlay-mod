@@ -9,14 +9,17 @@
 	],
 	"contact": {
 		"homepage": "https://modrinth.com/mod/overlay-mod",
-		"sources": "https://github.com/leojiangxd/overlay-mod"
+		"sources": "https://github.com/mctmods/overlay-mod"
 	},
 	"license": "CC0-1.0",
 	"icon": "assets/overlay-mod/icon.png",
-	"environment": "*",
+	"environment": "client",
 	"entrypoints": {
 		"client": [
-			"triangled.overlaymod.client.OverlayModClient"
+			{
+				"value": "triangled.overlaymod.client.OverlayModClient",
+				"adapter": "kotlin"
+			}
 		]
 	},
 	"mixins": [
@@ -30,7 +33,8 @@
 		"minecraft": "~26.3",
 		"java": ">=25",
 		"fabric-api": "*",
-		"oneconfig": ">=1.9.3"
+		"fabric-language-kotlin": "*",
+		"oneconfig": ">=1.11.1"
 	},
 	"suggests": {
 		"vanillahud": "*",
