@@ -11,15 +11,15 @@ import triangled.overlaymod.client.hud.SprintingHud
 import triangled.overlaymod.client.hud.StatusEffectsHud
 
 object OverlayModClient : ClientModInitializer {
-    override fun onInitializeClient() {
-        OverlayModConfig.preload()
-        HudManager.register(CoordinatesHud())
-        HudManager.register(CompassHud())
-        HudManager.register(ClockHud())
-        HudManager.register(SprintingHud())
-        HudManager.register(StatusEffectsHud())
-        HudManager.register(ArmorHud())
-        StatusEffectsHud.init()
-        ChatPeek.init()
-    }
+  override fun onInitializeClient() {
+    OverlayModConfig.preload()
+    HudManager.register(CoordinatesHud())
+    HudManager.register(CompassHud())
+    HudManager.register(ClockHud())
+    HudManager.register(SprintingHud())
+    HudManager.register(StatusEffectsHud())
+    HudManager.register(ArmorHud())
+    StatusEffectsHud.init()
+    ChatPeek.init()
+  }
 }

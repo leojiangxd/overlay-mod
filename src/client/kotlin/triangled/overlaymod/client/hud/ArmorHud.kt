@@ -27,267 +27,258 @@ import triangled.overlaymod.client.feature.DurabilityOverlay
 import triangled.overlaymod.client.utils.Bounds
 
 class ArmorHud : OverlayHud("overlaymod_armor.yml", "Armor", Category.PLAYER) {
-    @Switch(
-        title = "Show Empty Slots",
-        description = "Keep a slot for armor pieces you aren't wearing",
-    )
-    var showEmptyArmor = false
+  @Switch(
+    title = "Show Empty Slots",
+    description = "Keep a slot for armor pieces you aren't wearing",
+  )
+  var showEmptyArmor = false
 
-    @Switch(title = "Reverse Order", description = "List boots first instead")
-    var reverseArmorOrder = false
+  @Switch(title = "Reverse Order", description = "List boots first instead")
+  var reverseArmorOrder = false
 
-    @Switch(
-        title = "Vertical",
-        description = "Stack the armor top to bottom instead of left to right",
-    )
-    var vertical = false
+  @Switch(
+    title = "Vertical",
+    description = "Stack the armor top to bottom instead of left to right",
+  )
+  var vertical = false
 
-    @Switch(
-        title = "Render Armor Background",
-        description = "Draw the background texture behind the armor",
-    )
-    var renderBackground = true
+  @Switch(
+    title = "Render Armor Background",
+    description = "Draw the background texture behind the armor",
+  )
+  var renderBackground = true
 
-    @Switch(
-        title = "Move Away From Offhand",
-        description = "Move the HUD sideways while the offhand slot would overlap it",
-    )
-    var avoidOffhand = true
+  @Switch(
+    title = "Move Away From Offhand",
+    description = "Move the HUD sideways while the offhand slot would overlap it",
+  )
+  var avoidOffhand = true
 
-    @Number(
-        title = "Offhand X Offset",
-        description = "Extra space beside the offhand slot when the HUD is moved",
-        min = -64f,
-        max = 64f,
-    )
-    var offhandXOffset = 7f
+  @Number(
+    title = "Offhand X Offset",
+    description = "Extra space beside the offhand slot when the HUD is moved",
+    min = -64f,
+    max = 64f,
+  )
+  var offhandXOffset = 7f
 
-    @Transient private var displayedArmor = mutableStateOf(emptyList<ItemStack>())
+  @Transient private var displayedArmor = mutableStateOf(emptyList<ItemStack>())
 
-    private fun equipment(): List<ItemStack> {
-        var armor = wornArmor()
-        if (armor.all { it.isEmpty } && isPreviewing) {
-            armor = PREVIEW_ARMOR.map { ItemStack(it) }
-        }
-        return if (reverseArmorOrder) armor.reversed() else armor
+  private fun equipment(): List<ItemStack> {
+    var armor = wornArmor()
+    if (armor.all { it.isEmpty } && isPreviewing) {
+      armor = PREVIEW_ARMOR.map { ItemStack(it) }
     }
+    return if (reverseArmorOrder) armor.reversed() else armor
+  }
 
-    private fun wornArmor(): List<ItemStack> {
-        val player = Minecraft.getInstance().cameraEntity as? Player ?: return emptyList()
-        return ARMOR_SLOTS.map { player.getItemBySlot(it) }.filter { showEmptyArmor || !it.isEmpty }
-    }
+  private fun wornArmor(): List<ItemStack> {
+    val player = Minecraft.getInstance().cameraEntity as? Player ?: return emptyList()
+    return ARMOR_SLOTS.map { player.getItemBySlot(it) }.filter { showEmptyArmor || !it.isEmpty }
+  }
 
-    override fun refresh() {
-        val currentArmor = equipment()
-        val shown = displayedArmor.value
-        if (
-            currentArmor.size != shown.size ||
-                !currentArmor.indices.all { ItemStack.matches(currentArmor[it], shown[it]) }
-        ) {
-            displayedArmor.value = currentArmor.map { it.copy() }
-        }
-        val hudLength = maxOf(1, currentArmor.size) * SLOT_SIZE + 2f
-        setSize(
-            if (vertical) HOTBAR_HEIGHT else hudLength,
-            if (vertical) hudLength else HOTBAR_HEIGHT,
-        )
-        setPush(if (avoidOffhand && !isPreviewing) offhandPush() else 0f, 0f)
-    }
-
-    private fun offhandPush(): Float {
-        val player = player
-        if (player == null || player.offhandItem.isEmpty) return 0f
-        // The offhand slot sits on the side opposite the main arm.
-        val slotOnLeft = player.mainArm == HumanoidArm.RIGHT
-        val hotbarLeft = HudManager.guiScreenWidth / 2f - HOTBAR_WIDTH / 2f
-        val slotX = if (slotOnLeft) hotbarLeft - OFFHAND_WIDTH else hotbarLeft + HOTBAR_WIDTH
-        val slot =
-            Bounds.ofSize(
-                slotX,
-                HudManager.guiScreenHeight - OFFHAND_HEIGHT,
-                OFFHAND_WIDTH,
-                OFFHAND_HEIGHT,
-            )
-        val hud = Bounds.of(this)
-        if (!hud.overlaps(slot)) return 0f
-        val push =
-            if (slotOnLeft) -(hud.right - slot.left + offhandXOffset)
-            else slot.right + offhandXOffset - hud.left
-        return push / maxOf(0.01f, effectiveScale)
-    }
-
-    override fun hasContent(): Boolean {
-        val player = player
-        return player != null && !player.isSpectator && displayedArmor.value.isNotEmpty()
-    }
-
-    override fun defaultPosition() =
-        Pair(HudManager.guiScreenWidth - scaledWidth, HudManager.guiScreenHeight - scaledHeight)
-
-    private fun slotX(index: Int) = if (vertical) SLOT_PADDING else SLOT_PADDING + index * SLOT_SIZE
-
-    private fun slotY(index: Int) = if (vertical) SLOT_PADDING + index * SLOT_SIZE else SLOT_PADDING
-
-    @Composable
-    override fun content(area: PolyModifier) {
-        val armor = displayedArmor.value
-        NodeBox(area) {
-            val fill = PolyModifier.size(PolySize.Fill, PolySize.Fill).absoluteAt(0f, 0f)
-            if (renderBackground) {
-                NodeCanvas(fill, true) { x, y, _, _ -> drawBackground(this, x, y, armor.size) }
-            }
-            armor.forEachIndexed { i, stack ->
-                // false/null: plain icon; our own canvas below draws the durability and count
-                NodeMcItemIcon(
-                    stack,
-                    ITEM_SIZE,
-                    PolyModifier.size(ITEM_SIZE, ITEM_SIZE)
-                        .absoluteAt(slotX(i).toFloat(), slotY(i).toFloat()),
-                    false,
-                    null,
-                )
-            }
-            NodeCanvas(fill, true) { x, y, _, _ -> drawDecorations(this, x, y, armor) }
-        }
-    }
-
-    private fun drawDecorations(
-        renderContext: RenderContext,
-        x: Float,
-        y: Float,
-        armor: List<ItemStack>,
+  override fun refresh() {
+    val currentArmor = equipment()
+    val shown = displayedArmor.value
+    if (
+      currentArmor.size != shown.size ||
+        !currentArmor.indices.all { ItemStack.matches(currentArmor[it], shown[it]) }
     ) {
-        val font = mcFont
-        armor.forEachIndexed { i, stack ->
-            if (stack.isEmpty) return@forEachIndexed
-            val itemX = x + slotX(i)
-            val itemY = y + slotY(i)
-            DurabilityOverlay.render(renderContext, font, stack, itemX, itemY)
-            if (stack.count > 1) {
-                val countText = stack.count.toString()
-                renderContext.mcText(
-                    countText,
-                    itemX + 17 - font.width(countText),
-                    itemY + 9,
-                    0xFFFFFFFF.toInt(),
-                    true,
-                    1f,
-                )
-            }
-        }
+      displayedArmor.value = currentArmor.map { it.copy() }
     }
+    val hudLength = maxOf(1, currentArmor.size) * SLOT_SIZE + 2f
+    setSize(
+      if (vertical) HOTBAR_HEIGHT else hudLength,
+      if (vertical) hudLength else HOTBAR_HEIGHT,
+    )
+    setPush(if (avoidOffhand && !isPreviewing) offhandPush() else 0f, 0f)
+  }
 
-    // Joins the hotbar sprite's two ends so the background fits any slot count.
-    private fun drawBackground(renderContext: RenderContext, x: Float, y: Float, slotCount: Int) {
-        val hotbar = McSprites.guiSprite(HOTBAR_SPRITE) ?: return
-        val sprite = if (vertical) rotatedHotbar(hotbar) else hotbar
-        val halfLength = (slotCount * SLOT_SIZE / 2 + 1).toFloat()
-        val textureFraction = halfLength / HOTBAR_WIDTH
-        if (vertical) {
-            renderContext.image(
-                sprite,
-                x,
-                y,
-                HOTBAR_HEIGHT,
-                halfLength,
-                0f,
-                0f,
-                1f,
-                textureFraction,
-                NO_TINT,
-                FilterQuality.None,
-            )
-            renderContext.image(
-                sprite,
-                x,
-                y + halfLength,
-                HOTBAR_HEIGHT,
-                halfLength,
-                0f,
-                1 - textureFraction,
-                1f,
-                1f,
-                NO_TINT,
-                FilterQuality.None,
-            )
-        } else {
-            renderContext.image(
-                sprite,
-                x,
-                y,
-                halfLength,
-                HOTBAR_HEIGHT,
-                0f,
-                0f,
-                textureFraction,
-                1f,
-                NO_TINT,
-                FilterQuality.None,
-            )
-            renderContext.image(
-                sprite,
-                x + halfLength,
-                y,
-                halfLength,
-                HOTBAR_HEIGHT,
-                1 - textureFraction,
-                0f,
-                1f,
-                1f,
-                NO_TINT,
-                FilterQuality.None,
-            )
-        }
+  private fun offhandPush(): Float {
+    val player = player
+    if (player == null || player.offhandItem.isEmpty) return 0f
+    // The offhand slot sits on the side opposite the main arm.
+    val slotOnLeft = player.mainArm == HumanoidArm.RIGHT
+    val hotbarLeft = HudManager.guiScreenWidth / 2f - HOTBAR_WIDTH / 2f
+    val slotX = if (slotOnLeft) hotbarLeft - OFFHAND_WIDTH else hotbarLeft + HOTBAR_WIDTH
+    val slot =
+      Bounds.ofSize(
+        slotX,
+        HudManager.guiScreenHeight - OFFHAND_HEIGHT,
+        OFFHAND_WIDTH,
+        OFFHAND_HEIGHT,
+      )
+    val hud = Bounds.of(this)
+    if (!hud.overlaps(slot)) return 0f
+    val push =
+      if (slotOnLeft) -(hud.right - slot.left + offhandXOffset)
+      else slot.right + offhandXOffset - hud.left
+    return push / maxOf(MIN_SCALE, effectiveScale)
+  }
+
+  override fun hasContent(): Boolean {
+    val player = player
+    return player != null && !player.isSpectator && displayedArmor.value.isNotEmpty()
+  }
+
+  override fun defaultPosition() =
+    Pair(HudManager.guiScreenWidth - scaledWidth, HudManager.guiScreenHeight - scaledHeight)
+
+  private fun slotX(index: Int) = if (vertical) SLOT_PADDING else SLOT_PADDING + index * SLOT_SIZE
+
+  private fun slotY(index: Int) = if (vertical) SLOT_PADDING + index * SLOT_SIZE else SLOT_PADDING
+
+  @Composable
+  override fun content(area: PolyModifier) {
+    val armor = displayedArmor.value
+    NodeBox(area) {
+      val fill = PolyModifier.size(PolySize.Fill, PolySize.Fill).absoluteAt(0f, 0f)
+      if (renderBackground) {
+        NodeCanvas(fill, true) { x, y, _, _ -> drawBackground(this, x, y, armor.size) }
+      }
+      armor.forEachIndexed { i, stack ->
+        // false/null: plain icon; our own canvas below draws the durability and count
+        NodeMcItemIcon(
+          stack,
+          ITEM_SIZE,
+          PolyModifier.size(ITEM_SIZE, ITEM_SIZE)
+            .absoluteAt(slotX(i).toFloat(), slotY(i).toFloat()),
+          false,
+          null,
+        )
+      }
+      NodeCanvas(fill, true) { x, y, _, _ -> drawDecorations(this, x, y, armor) }
     }
+  }
 
-    // McSprites hands out a new bitmap after a resource reload, which also refreshes this copy.
-    @Transient private var rotatedSource: PolyBitmap? = null
-    @Transient private var rotated: PolyBitmap? = null
-
-    private fun rotatedHotbar(source: PolyBitmap): PolyBitmap {
-        if (source !== rotatedSource) {
-            rotated = rotateClockwise(source)
-            rotatedSource = source
-        }
-        return rotated!!
+  private fun drawDecorations(
+    renderContext: RenderContext,
+    x: Float,
+    y: Float,
+    armor: List<ItemStack>,
+  ) {
+    val font = mcFont
+    armor.forEachIndexed { i, stack ->
+      if (stack.isEmpty) return@forEachIndexed
+      val itemX = x + slotX(i)
+      val itemY = y + slotY(i)
+      DurabilityOverlay.render(renderContext, font, stack, itemX, itemY)
+      if (stack.count > 1) {
+        val countText = stack.count.toString()
+        renderContext.mcText(
+          countText,
+          itemX + STACK_COUNT_RIGHT - font.width(countText),
+          itemY + STACK_COUNT_TOP,
+          0xFFFFFFFF.toInt(),
+          true,
+          1f,
+        )
+      }
     }
+  }
 
-    private fun rotateClockwise(source: PolyBitmap): PolyBitmap {
-        val width = source.width
-        val height = source.height
-        val sourcePixels = source.pixels
-        val rotatedPixels = ByteArray(sourcePixels.size)
-        for (y in 0 until height) {
-            for (x in 0 until width) {
-                sourcePixels.copyInto(
-                    rotatedPixels,
-                    (x * height + (height - 1 - y)) * 4,
-                    (y * width + x) * 4,
-                    (y * width + x) * 4 + 4,
-                )
-            }
-        }
-        return PolyBitmap(height, width, rotatedPixels)
+  // Joins the hotbar sprite's two ends so the background fits any slot count.
+  private fun drawBackground(renderContext: RenderContext, x: Float, y: Float, slotCount: Int) {
+    val hotbar = McSprites.guiSprite(HOTBAR_SPRITE) ?: return
+    val sprite = if (vertical) rotatedHotbar(hotbar) else hotbar
+    val halfLength = (slotCount * SLOT_SIZE / 2 + 1).toFloat()
+    val textureFraction = halfLength / HOTBAR_WIDTH
+    val endStart = 1 - textureFraction
+    if (vertical) {
+      renderContext.sprite(sprite, x, y, HOTBAR_HEIGHT, halfLength, 0f, 0f, 1f, textureFraction)
+      renderContext.sprite(
+        sprite,
+        x,
+        y + halfLength,
+        HOTBAR_HEIGHT,
+        halfLength,
+        0f,
+        endStart,
+        1f,
+        1f,
+      )
+    } else {
+      renderContext.sprite(sprite, x, y, halfLength, HOTBAR_HEIGHT, 0f, 0f, textureFraction, 1f)
+      renderContext.sprite(
+        sprite,
+        x + halfLength,
+        y,
+        halfLength,
+        HOTBAR_HEIGHT,
+        endStart,
+        0f,
+        1f,
+        1f,
+      )
     }
+  }
 
-    private companion object {
-        const val HOTBAR_SPRITE = "hud/hotbar"
-        const val ITEM_SIZE = 16f
-        val NO_TINT = PolyColor(0xFFFFFFFF.toInt(), false, 1f)
-        const val HOTBAR_WIDTH = 182f
-        const val HOTBAR_HEIGHT = 22f
-        const val OFFHAND_WIDTH = 29f
-        const val OFFHAND_HEIGHT = 23f
-        const val SLOT_SIZE = 20
-        const val SLOT_PADDING = 3
-        val ARMOR_SLOTS =
-            listOf(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET)
-        val PREVIEW_ARMOR =
-            listOf(
-                Items.DIAMOND_HELMET,
-                Items.DIAMOND_CHESTPLATE,
-                Items.DIAMOND_LEGGINGS,
-                Items.DIAMOND_BOOTS,
-            )
+  @Suppress("LongParameterList")
+  private fun RenderContext.sprite(
+    sprite: PolyBitmap,
+    x: Float,
+    y: Float,
+    width: Float,
+    height: Float,
+    u0: Float,
+    v0: Float,
+    u1: Float,
+    v1: Float,
+  ) = image(sprite, x, y, width, height, u0, v0, u1, v1, NO_TINT, FilterQuality.None)
+
+  // McSprites hands out a new bitmap after a resource reload, which also refreshes this copy.
+  @Transient private var rotatedSource: PolyBitmap? = null
+  @Transient private var rotated: PolyBitmap? = null
+
+  private fun rotatedHotbar(source: PolyBitmap): PolyBitmap {
+    if (source !== rotatedSource) {
+      rotated = rotateClockwise(source)
+      rotatedSource = source
     }
+    return rotated!!
+  }
+
+  private fun rotateClockwise(source: PolyBitmap): PolyBitmap {
+    val width = source.width
+    val height = source.height
+    val sourcePixels = source.pixels
+    val rotatedPixels = ByteArray(sourcePixels.size)
+    for (y in 0 until height) {
+      for (x in 0 until width) {
+        sourcePixels.copyInto(
+          rotatedPixels,
+          (x * height + (height - 1 - y)) * BYTES_PER_PIXEL,
+          (y * width + x) * BYTES_PER_PIXEL,
+          (y * width + x + 1) * BYTES_PER_PIXEL,
+        )
+      }
+    }
+    return PolyBitmap(height, width, rotatedPixels)
+  }
+
+  private companion object {
+    const val HOTBAR_SPRITE = "hud/hotbar"
+    const val ITEM_SIZE = 16f
+    val NO_TINT = PolyColor(0xFFFFFFFF.toInt(), false, 1f)
+    const val HOTBAR_WIDTH = 182f
+    const val HOTBAR_HEIGHT = 22f
+    const val OFFHAND_WIDTH = 29f
+    const val OFFHAND_HEIGHT = 23f
+    const val SLOT_SIZE = 20
+    const val SLOT_PADDING = 3
+    const val MIN_SCALE = 0.01f
+    // Where vanilla draws an item's stack count, from the item's top left corner
+    const val STACK_COUNT_RIGHT = 17
+    const val STACK_COUNT_TOP = 9
+    const val BYTES_PER_PIXEL = 4
+    val ARMOR_SLOTS =
+      listOf(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET)
+    val PREVIEW_ARMOR =
+      listOf(
+        Items.DIAMOND_HELMET,
+        Items.DIAMOND_CHESTPLATE,
+        Items.DIAMOND_LEGGINGS,
+        Items.DIAMOND_BOOTS,
+      )
+  }
 }

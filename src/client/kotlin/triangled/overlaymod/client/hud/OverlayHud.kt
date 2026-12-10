@@ -22,95 +22,94 @@ import triangled.overlaymod.client.utils.HudTextStyle
 import triangled.overlaymod.client.utils.hudsVisible
 
 abstract class OverlayHud(id: String, title: String, category: Category) :
-    Hud(id, title, category) {
-    protected data class Size(val width: Float, val height: Float)
+  Hud(id, title, category) {
+  protected data class Size(val width: Float, val height: Float)
 
-    @Transient private var contentSize: MutableState<Size> = mutableStateOf(Size(1f, 1f))
-    @Transient private var pushX = mutableStateOf(0f)
-    @Transient private var pushY = mutableStateOf(0f)
+  @Transient private var contentSize: MutableState<Size> = mutableStateOf(Size(1f, 1f))
+  @Transient private var pushX = mutableStateOf(0f)
+  @Transient private var pushY = mutableStateOf(0f)
 
-    init {
-        showBackground = false
-        showShadow = true
+  init {
+    showBackground = false
+    showShadow = true
+  }
+
+  // Rebuilt every update() so it follows the HUD's text options.
+  @Transient
+  protected var text = HudTextStyle(this)
+    private set
+
+  protected val isPreviewing
+    get() = HudManager.isPreviewing(this)
+
+  protected val mcFont: Font
+    get() = Minecraft.getInstance().font
+
+  protected val player: LocalPlayer?
+    get() = Minecraft.getInstance().player
+
+  protected abstract fun refresh()
+
+  // Subclasses override this or content().
+  protected open fun paint(renderContext: RenderContext, x: Float, y: Float) {}
+
+  protected fun setSize(width: Float, height: Float) {
+    contentSize.value = Size(maxOf(1f, width), maxOf(1f, height))
+  }
+
+  // Moves the whole HUD, background included, without changing its saved position.
+  protected fun setPush(x: Float, y: Float) {
+    pushX.value = x
+    pushY.value = y
+  }
+
+  override fun update(): Boolean {
+    text = HudTextStyle(this)
+    refresh()
+    return true
+  }
+
+  protected open fun hasContent() = true
+
+  final override fun shouldShow() = hudsVisible(OverlayModConfig.enabled) && hasContent()
+
+  override val alwaysRedraw
+    get() = true
+
+  override fun minimumSize() = Pair(padLeft + padRight + 1f, padTop + padBottom + 1f)
+
+  @Composable
+  override fun Content() {
+    val size = contentSize.value
+    val isStatic = staticWidth && staticW > 0f && staticH > 0f
+    val box =
+      if (isStatic) PolyModifier.size(staticW, staticH)
+      else PolyModifier.size(size.width + padLeft + padRight, size.height + padTop + padBottom)
+    val area = PolyModifier.size(size.width, size.height)
+    // Outer box is not absolute because polycompose 3 ignores absolute children when sizing the
+    // HUD root.
+    NodeBox(box) {
+      NodeBox(
+        hudBackground(box.absoluteAt(pushX.value, pushY.value))
+          .padding(PolyInsets(padLeft, padTop, padRight, padBottom))
+      ) {
+        content(if (isStatic) area.align(alignment) else area)
+      }
     }
+  }
 
-    // Rebuilt every update() so it follows the HUD's text options.
-    @Transient
-    protected var text = HudTextStyle(this)
-        private set
+  // Draws the HUD inside area, which is sized to the content and placed by OneConfig's padding
+  // and alignment.
+  @Composable
+  protected open fun content(area: PolyModifier) {
+    NodeCanvas(area, true) { x, y, _, _ -> paint(this, x, y) }
+  }
 
-    protected val isPreviewing
-        get() = HudManager.isPreviewing(this)
-
-    protected val mcFont: Font
-        get() = Minecraft.getInstance().font
-
-    protected val player: LocalPlayer?
-        get() = Minecraft.getInstance().player
-
-    protected abstract fun refresh()
-
-    // Subclasses override this or content().
-    protected open fun paint(renderContext: RenderContext, x: Float, y: Float) {}
-
-    protected fun setSize(width: Float, height: Float) {
-        contentSize.value = Size(maxOf(1f, width), maxOf(1f, height))
-    }
-
-    // Moves the whole HUD, background included, without changing its saved position.
-    protected fun setPush(x: Float, y: Float) {
-        pushX.value = x
-        pushY.value = y
-    }
-
-    override fun update(): Boolean {
-        text = HudTextStyle(this)
-        refresh()
-        return true
-    }
-
-    protected open fun hasContent() = true
-
-    final override fun shouldShow() = hudsVisible(OverlayModConfig.enabled) && hasContent()
-
-    override val alwaysRedraw
-        get() = true
-
-    override fun minimumSize() = Pair(padLeft + padRight + 1f, padTop + padBottom + 1f)
-
-    @Composable
-    override fun Content() {
-        val size = contentSize.value
-        val isStatic = staticWidth && staticW > 0f && staticH > 0f
-        val box =
-            if (isStatic) PolyModifier.size(staticW, staticH)
-            else
-                PolyModifier.size(size.width + padLeft + padRight, size.height + padTop + padBottom)
-        val area = PolyModifier.size(size.width, size.height)
-        // Outer box is not absolute because polycompose 3 ignores absolute children when sizing the
-        // HUD root.
-        NodeBox(box) {
-            NodeBox(
-                hudBackground(box.absoluteAt(pushX.value, pushY.value))
-                    .padding(PolyInsets(padLeft, padTop, padRight, padBottom))
-            ) {
-                content(if (isStatic) area.align(alignment) else area)
-            }
-        }
-    }
-
-    // Draws the HUD inside area, which is sized to the content and placed by OneConfig's padding
-    // and alignment.
-    @Composable
-    protected open fun content(area: PolyModifier) {
-        NodeCanvas(area, true) { x, y, _, _ -> paint(this, x, y) }
-    }
-
-    override fun clone(): Hud {
-        val copy = super.clone() as OverlayHud
-        copy.contentSize = mutableStateOf(contentSize.value)
-        copy.pushX = mutableStateOf(0f)
-        copy.pushY = mutableStateOf(0f)
-        return copy
-    }
+  override fun clone(): Hud {
+    val copy = super.clone() as OverlayHud
+    copy.contentSize = mutableStateOf(contentSize.value)
+    copy.pushX = mutableStateOf(0f)
+    copy.pushY = mutableStateOf(0f)
+    return copy
+  }
 }
